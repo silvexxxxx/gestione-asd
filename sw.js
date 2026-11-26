@@ -1,4 +1,4 @@
-const CACHE_NAME = "gestione-asd-v2.9.37";
+const CACHE_NAME = "gestione-asd-v2.9.38";
 const ASSETS = [
   "./",
   "./index.html",

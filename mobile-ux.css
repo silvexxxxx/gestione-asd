@@ -1,36 +1,85 @@
 /* ============================================================================
-   GESTIONALE ASD — MOBILE UX v2 ("Wow Style", Fluid & Action-First)
-   Attivo SOLO su mobile (<= 768px) quando body ha la classe .mobile-v2.
+   GESTIONALE ASD — MOBILE UX v3 (One-Handed / Thumb-Zone Card Interface)
+   Attivo SOLO su viewport <= 768px quando body ha la classe .mobile-v2.
+   Desktop (> 768px) e @media print rimangono 100% invariati.
    Disattivabile in qualsiasi momento (rollback istantaneo in-app o via Git).
    ============================================================================ */
 
-/* Elementi v2 nascosti di default su Desktop e in modalità Classica */
+/* Elementi mobile-only nascosti sempre su Desktop e in modalità Classica */
 #mobile-fab,
 #mobile-filter-sheet-backdrop,
 #mobile-filter-sheet,
 #mobile-quick-sheet-backdrop,
 #mobile-quick-sheet,
-.m-v2-only {
+.m-v2-only,
+.m-home-v3,
+.m-cassa-pills,
+.m-filter-bar {
     display: none;
+}
+
+/* Protezione assoluta per stampa A4 (@media print) */
+@media print {
+    #mobile-fab,
+    #mobile-bottom-nav,
+    #mobile-nav-drawer,
+    #mobile-nav-backdrop,
+    #mobile-filter-sheet,
+    #mobile-filter-sheet-backdrop,
+    #mobile-quick-sheet,
+    #mobile-quick-sheet-backdrop,
+    .m-v2-only,
+    .m-home-v3,
+    .m-cassa-pills,
+    .m-filter-bar {
+        display: none !important;
+    }
 }
 
 @media (max-width: 768px) {
 
     /* ========================================================================
-       1. SHELL, SAFE AREAS & OVERLAY COLLISION FIXES
+       1. PALETTE CHIARA TOUCH-FIRST & SHELL BASE
        ======================================================================== */
     body.mobile-v2 {
+        --m-bg: #F4F6F9;
+        --m-surface: #FFFFFF;
+        --m-surface-soft: #F1F5F9;
+        --m-border: #E2E8F0;
+        --m-border-strong: #CBD5E1;
+        --m-ink: #0F172A;
+        --m-ink-2: #334155;
+        --m-muted: #64748B;
+        --m-blue: #2563EB;
+        --m-blue-dark: #1D4ED8;
+        --m-blue-soft: #EFF6FF;
+        --m-green: #16A34A;
+        --m-green-bright: #22C55E;
+        --m-green-soft: #DCFCE7;
+        --m-red: #DC2626;
+        --m-red-bright: #EF4444;
+        --m-red-soft: #FEE2E2;
+        --m-orange: #F97316;
+        --m-orange-soft: #FFEDD5;
+        --m-purple: #7C3AED;
+        --m-purple-soft: #F3E8FF;
+        --m-shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+
+        background: var(--m-bg) !important;
+        background-image: none !important;
+        color: var(--m-ink) !important;
         -webkit-tap-highlight-color: transparent;
         overscroll-behavior-y: contain;
     }
 
     body.mobile-v2 .app-container {
         height: 100dvh;
+        background: var(--m-bg) !important;
     }
 
-    /* Toast: in alto sotto la topbar invece di collidere con la bottom nav */
+    /* Toast posizionato in alto sotto la topbar */
     body.mobile-v2 #toast-container {
-        top: calc(58px + env(safe-area-inset-top, 0px)) !important;
+        top: calc(64px + env(safe-area-inset-top, 0px)) !important;
         bottom: auto !important;
         left: 12px !important;
         right: 12px !important;
@@ -41,14 +90,13 @@
     body.mobile-v2 .toast {
         pointer-events: auto;
         border-radius: 14px !important;
-        padding: 11px 14px !important;
-        font-size: 0.85rem !important;
-        background: rgba(15, 23, 42, 0.96) !important;
-        backdrop-filter: blur(16px) !important;
-        -webkit-backdrop-filter: blur(16px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55) !important;
-        animation: mobileToastDrop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+        padding: 12px 16px !important;
+        font-size: 0.88rem !important;
+        background: #0F172A !important;
+        color: #F8FAFC !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25) !important;
+        animation: mobileToastDrop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
     }
 
     @keyframes mobileToastDrop {
@@ -56,283 +104,695 @@
         to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    /* Banner installazione PWA: posizionato sopra bottom nav & FAB */
+    /* Banner PWA sopra bottom nav */
     body.mobile-v2 #pwa-install-container {
-        bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
         left: 14px !important;
         right: auto !important;
         z-index: 7800 !important;
     }
 
     /* ========================================================================
-       2. TOPBAR MOBILE CONTESTUALE
+       2. TOPBAR PULITA STILE APP NATIVA (Header Bianco + Badge / Filtra)
        ======================================================================== */
     body.mobile-v2 aside {
         display: flex !important;
         flex-direction: row !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 8px !important;
-        padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px !important;
-        min-height: calc(52px + env(safe-area-inset-top, 0px)) !important;
-        background: rgba(11, 17, 32, 0.92) !important;
-        backdrop-filter: blur(18px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        gap: 10px !important;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px !important;
+        min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
+        background: var(--m-surface) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-bottom: 1px solid var(--m-border) !important;
+        box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04) !important;
         z-index: 7500 !important;
     }
 
-    body.mobile-v2 .logo-area {
+    /* Nascondi completamente la sidebar/nav desktop */
+    body.mobile-v2 aside #main-nav,
+    body.mobile-v2 aside .nav-links {
+        display: none !important;
+    }
+
+    body.mobile-v2 .logo-area,
+    body.mobile-v2.guide-mode aside .logo-area[data-guide],
+    body.mobile-v2 aside .logo-area[data-guide] {
         gap: 8px !important;
         flex: 1 1 auto !important;
         min-width: 0 !important;
         overflow: hidden !important;
+        color: var(--m-ink) !important;
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        box-shadow: none !important;
     }
 
-    /* Nascondi testo generico "Gestionale ASD" se presente il titolo pagina dinamico */
     body.mobile-v2 .logo-area.has-page-title {
         font-size: 0 !important;
     }
-    body.mobile-v2 .logo-area.has-page-title svg,
+
+    body.mobile-v2 .logo-area.has-page-title > svg,
     body.mobile-v2 .logo-area.has-page-title #customAppLogoImg,
     body.mobile-v2 .logo-area.has-page-title #appLogoPlaceholder {
-        flex-shrink: 0 !important;
+        display: none !important;
     }
 
     body.mobile-v2 #mobile-topbar-page-title {
         display: inline-flex !important;
         align-items: center;
-        gap: 6px;
-        font-size: 0.98rem !important;
-        font-weight: 700 !important;
-        color: #f8fafc !important;
-        letter-spacing: -0.01em;
+        gap: 8px;
+        font-size: 1.32rem !important;
+        font-weight: 800 !important;
+        color: var(--m-ink) !important;
+        letter-spacing: -0.025em;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 100%;
     }
 
-    body.mobile-v2 .m-topbar-quick-actions {
+    /* Nascondi vecchi bottoni desktop in aside-actions e mostra i controlli puliti v3 */
+    body.mobile-v2 aside .aside-actions > *:not(#m-topbar-right-slot) {
+        display: none !important;
+    }
+
+    body.mobile-v2 #m-topbar-right-slot {
         display: inline-flex !important;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         flex-shrink: 0;
     }
 
-    body.mobile-v2 .m-topbar-icon-btn {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.05);
-        color: #cbd5e1;
+    body.mobile-v2 .m-offline-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: none;
+        background: var(--m-green);
+        color: #FFFFFF;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
         cursor: pointer;
-        position: relative;
-        transition: transform 0.12s ease, background 0.15s ease;
+        font-family: inherit;
+        box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+        transition: transform 0.12s ease, opacity 0.15s ease;
     }
-    body.mobile-v2 .m-topbar-icon-btn:active {
-        transform: scale(0.92);
-        background: rgba(59, 130, 246, 0.2);
+    body.mobile-v2 .m-offline-badge.is-cloud {
+        background: var(--m-blue);
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
     }
-    body.mobile-v2 .m-topbar-dot {
-        position: absolute;
-        top: 5px;
-        right: 5px;
+    body.mobile-v2 .m-offline-badge.has-dirty::after {
+        content: '';
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #facc15;
-        box-shadow: 0 0 6px #facc15;
+        background: #FDE047;
+    }
+    body.mobile-v2 .m-offline-badge:active {
+        transform: scale(0.95);
     }
 
-    body.mobile-v2 #cloud-indicator-btn {
-        min-height: 36px !important;
-        height: 36px !important;
-        padding: 0 10px !important;
-        border-radius: 10px !important;
+    body.mobile-v2 .m-topbar-filtra-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: none;
+        background: transparent;
+        color: var(--m-blue);
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.14s ease, transform 0.12s ease;
+    }
+    body.mobile-v2 .m-topbar-filtra-btn:active {
+        background: var(--m-blue-soft);
+        transform: scale(0.95);
+    }
+    body.mobile-v2 .m-topbar-filtra-btn.has-active {
+        background: var(--m-blue-soft);
+    }
+    body.mobile-v2 .m-filter-count-pill {
+        background: var(--m-blue);
+        color: #FFFFFF;
+        font-size: 0.7rem;
+        font-weight: 800;
+        min-width: 20px;
+        height: 20px;
+        border-radius: 99px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 6px;
     }
 
     /* ========================================================================
-       3. BOTTOM NAVIGATION BAR & DRAWER RAFFINATI
+       3. BOTTOM NAVIGATION BAR FISSA (5 Voci: Home, Soci, Cassa, Schede, Menu)
        ======================================================================== */
     body.mobile-v2 #mobile-bottom-nav {
-        height: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
-        padding: 4px 6px env(safe-area-inset-bottom, 0px) !important;
-        background: rgba(11, 17, 32, 0.94) !important;
-        backdrop-filter: blur(20px) saturate(180%) !important;
-        -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
-        box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45) !important;
+        height: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+        background: var(--m-surface) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border-top: 1px solid var(--m-border) !important;
+        box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06) !important;
+        z-index: 8000 !important;
     }
 
     body.mobile-v2 .mbn-item {
+        min-height: 52px;
         border-radius: 12px;
-        margin: 2px 2px;
+        margin: 0 2px;
         padding: 4px 2px !important;
-        transition: transform 0.14s ease, color 0.18s ease, background 0.18s ease !important;
+        color: var(--m-muted) !important;
+        background: transparent !important;
+        gap: 4px !important;
+        transition: transform 0.12s ease, color 0.16s ease, background 0.16s ease !important;
     }
     body.mobile-v2 .mbn-item:active {
-        transform: scale(0.92);
+        transform: scale(0.93);
+    }
+    body.mobile-v2 .mbn-icon svg {
+        width: 23px !important;
+        height: 23px !important;
+        stroke: currentColor !important;
+    }
+    body.mobile-v2 .mbn-label {
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.01em;
     }
     body.mobile-v2 .mbn-item.active {
-        color: #60a5fa !important;
-        background: rgba(59, 130, 246, 0.12) !important;
+        color: var(--m-blue) !important;
+        background: var(--m-blue-soft) !important;
     }
     body.mobile-v2 .mbn-item.active::before {
-        top: 2px;
-        left: 28%;
-        right: 28%;
+        top: 0;
+        left: 26%;
+        right: 26%;
         height: 3px;
-        border-radius: 99px;
-        background: linear-gradient(90deg, #3b82f6, #60a5fa);
-        box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+        border-radius: 0 0 4px 4px;
+        background: var(--m-blue);
+        box-shadow: none;
     }
     body.mobile-v2 .mbn-item.active-drawer-route {
-        color: #a78bfa !important;
-        background: rgba(139, 92, 246, 0.14) !important;
+        color: var(--m-blue) !important;
+        background: var(--m-blue-soft) !important;
     }
     body.mobile-v2 .mbn-item.active-drawer-route::before {
         content: '';
         position: absolute;
-        top: 2px;
-        left: 28%;
-        right: 28%;
+        top: 0;
+        left: 26%;
+        right: 26%;
         height: 3px;
-        border-radius: 99px;
-        background: linear-gradient(90deg, #8b5cf6, #a78bfa);
+        border-radius: 0 0 4px 4px;
+        background: var(--m-blue);
     }
 
-    /* Drawer v2 */
+    /* Drawer Menu (Light Theme coerente) */
+    body.mobile-v2 #mobile-nav-backdrop {
+        background: rgba(15, 23, 42, 0.45) !important;
+    }
     body.mobile-v2 #mobile-nav-drawer {
-        background: linear-gradient(180deg, #131c31 0%, #0b1120 100%) !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+        background: var(--m-surface) !important;
+        color: var(--m-ink) !important;
+        border-top: 1px solid var(--m-border) !important;
         border-radius: 24px 24px 0 0 !important;
+        box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.16) !important;
+    }
+    body.mobile-v2 #mobile-nav-drawer .mnd-handle {
+        background: #CBD5E1 !important;
+    }
+    body.mobile-v2 #mobile-nav-drawer .mnd-header {
+        border-bottom: 1px solid var(--m-border) !important;
+    }
+    body.mobile-v2 #mobile-nav-drawer .mnd-title {
+        color: var(--m-ink) !important;
+        font-weight: 800 !important;
+    }
+    body.mobile-v2 #mobile-nav-drawer .mnd-close-btn {
+        min-width: 44px;
+        min-height: 44px;
+        background: var(--m-surface-soft) !important;
+        color: var(--m-ink) !important;
+        border: 1px solid var(--m-border) !important;
+        border-radius: 12px !important;
+    }
+    body.mobile-v2 #mobile-nav-drawer .mnd-section-label {
+        color: var(--m-muted) !important;
+        font-weight: 800 !important;
+    }
+    body.mobile-v2 #mobile-nav-drawer .mnd-divider {
+        background: var(--m-border) !important;
     }
     body.mobile-v2 .mnd-nav-item {
         min-height: 48px;
-        border-radius: 12px;
-        margin: 2px 10px;
-        width: calc(100% - 20px);
-        padding: 10px 12px !important;
+        border-radius: 14px;
+        margin: 3px 12px;
+        width: calc(100% - 24px);
+        padding: 10px 14px !important;
+        color: var(--m-ink) !important;
+        background: transparent !important;
+        font-weight: 600 !important;
+    }
+    body.mobile-v2 .mnd-nav-item.active {
+        background: var(--m-blue-soft) !important;
+        color: var(--m-blue) !important;
+        font-weight: 800 !important;
     }
     body.mobile-v2 .mnd-nav-item:active {
+        background: var(--m-surface-soft) !important;
         transform: scale(0.985);
     }
-
-    /* ========================================================================
-       4. MAIN CONTENT, TRANSIZIONI & PULIZIA ABOVE-THE-FOLD
-       ======================================================================== */
-    body.mobile-v2 main,
-    body.mobile-v2 #main-content {
-        padding: 10px 12px calc(86px + env(safe-area-inset-bottom, 0px)) !important;
-        scroll-behavior: smooth;
+    body.mobile-v2 .mnd-nav-chevron {
+        color: var(--m-muted) !important;
     }
-    body.mobile-v2 main.page-schede-atleti,
-    body.mobile-v2 #main-content.page-schede-atleti {
-        padding: 0 0 calc(62px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    body.mobile-v2 .mnd-action-btn {
+        min-height: 46px !important;
+        border-radius: 12px !important;
+        background: var(--m-surface-soft) !important;
+        color: var(--m-ink) !important;
+        border: 1px solid var(--m-border) !important;
+        font-weight: 700 !important;
     }
-
-    body.mobile-v2 .page-content {
-        animation: mobilePageEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-        padding-bottom: 18px !important;
-    }
-    @keyframes mobilePageEnter {
-        from { opacity: 0.4; transform: translateY(6px); }
-        to   { opacity: 1;   transform: translateY(0); }
-    }
-
-    /* Intestazione pagina più snella (titolo nascosto se già in topbar, sottotitoli compatti) */
-    body.mobile-v2 .page-header {
-        margin-bottom: 10px !important;
-        gap: 8px !important;
-    }
-    body.mobile-v2 .page-header .header-title h1,
-    body.mobile-v2 .page-header h1 {
-        font-size: 1.15rem !important;
-        letter-spacing: -0.015em;
-    }
-    body.mobile-v2 .page-header .header-subtitle,
-    body.mobile-v2 .page-header p {
-        font-size: 0.78rem !important;
-        line-height: 1.3 !important;
-        margin-top: 2px !important;
-    }
-
-    /* Quando il FAB gestisce l'azione primaria (+), nascondi i bottoni duplicati enormi nell'header
-       mantenendo accessibili Export/azioni secondarie nel Filter Sheet */
-    body.mobile-v2.has-mobile-fab .page-header > button.btn-primary,
-    body.mobile-v2.has-mobile-fab .page-header > div > button.btn-primary,
-    body.mobile-v2.has-mobile-fab .page-header .header-actions {
-        display: none !important;
-    }
-    body.mobile-v2.has-filter-bar .page-header > div:has(> button.btn-outline) {
-        display: none !important;
+    body.mobile-v2 .mnd-action-btn.danger {
+        background: var(--m-red-soft) !important;
+        color: var(--m-red) !important;
+        border-color: #FECACA !important;
     }
 
     /* ========================================================================
-       5. FAB CONTESTUALE (Thumb Zone)
+       4. FAB FLOTTANTE CIRCOLARE (+) IN BASSO A DESTRA
        ======================================================================== */
     body.mobile-v2 #mobile-fab {
         display: flex;
         position: fixed;
         right: 16px;
-        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-        height: 54px;
-        min-width: 54px;
-        padding: 0 18px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #6366f1 100%);
-        color: #ffffff;
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+        width: 58px;
+        height: 58px;
+        min-width: 58px;
+        padding: 0;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(145deg, #3B82F6 0%, #2563EB 100%);
+        color: #FFFFFF;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        font-size: 0.9rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        box-shadow: 0 10px 26px rgba(37, 99, 235, 0.5), 0 0 0 1px rgba(59, 130, 246, 0.25);
+        box-shadow: 0 10px 26px rgba(37, 99, 235, 0.42), 0 3px 8px rgba(37, 99, 235, 0.24);
         z-index: 7900;
         cursor: pointer;
         transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, box-shadow 0.2s ease;
         font-family: inherit;
     }
+    body.mobile-v2 #mobile-fab #mobile-fab-label {
+        display: none;
+    }
     body.mobile-v2 #mobile-fab.fab-hidden {
         opacity: 0;
         pointer-events: none;
-        transform: translateY(16px) scale(0.85);
+        transform: translateY(18px) scale(0.82);
     }
     body.mobile-v2 #mobile-fab:active {
         transform: scale(0.92);
-        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
+        box-shadow: 0 5px 14px rgba(37, 99, 235, 0.35);
     }
     body.mobile-v2 #mobile-fab svg {
-        width: 20px;
-        height: 20px;
-        stroke: currentColor;
-        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        stroke: #FFFFFF;
+        stroke-width: 2.8;
     }
 
     /* ========================================================================
-       6. FILTER BAR COMPATTA + FILTER CHIPS ORIZZONTALI + FILTER SHEET
+       5. MAIN CONTENT & PAGE CLEANUP
        ======================================================================== */
+    body.mobile-v2 main,
+    body.mobile-v2 #main-content {
+        background: var(--m-bg) !important;
+        padding: 14px 14px calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+        scroll-behavior: smooth;
+    }
+    body.mobile-v2 main.page-schede-atleti,
+    body.mobile-v2 #main-content.page-schede-atleti {
+        padding: 0 0 calc(68px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    }
+
+    body.mobile-v2 .page-content {
+        animation: mobilePageEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+        padding-bottom: 24px !important;
+        color: var(--m-ink);
+    }
+    @keyframes mobilePageEnter {
+        from { opacity: 0.45; transform: translateY(5px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Su Dashboard, Soci e Ricevute il titolo è già nell'header nativo */
+    body.mobile-v2.m-page-dashboard .page-header,
+    body.mobile-v2.m-page-dashboard .stats-row,
+    body.mobile-v2.m-page-dashboard .dashboard-grid,
+    body.mobile-v2.m-page-soci .page-header,
+    body.mobile-v2.m-page-ricevute .page-header {
+        display: none !important;
+    }
+
+    /* Su altre pagine: header compatto e leggibile su sfondo chiaro */
+    body.mobile-v2 .page-header {
+        margin-bottom: 12px !important;
+        gap: 8px !important;
+    }
+    body.mobile-v2 .page-header h1 {
+        font-size: 1.18rem !important;
+        font-weight: 800 !important;
+        color: var(--m-ink) !important;
+    }
+    body.mobile-v2 .page-header .header-subtitle,
+    body.mobile-v2 .page-header p {
+        font-size: 0.82rem !important;
+        color: var(--m-muted) !important;
+    }
+
+    body.mobile-v2.has-mobile-fab .page-header > button.btn-primary,
+    body.mobile-v2.has-mobile-fab .page-header > div > button.btn-primary,
+    body.mobile-v2.has-mobile-fab .page-header .header-actions {
+        display: none !important;
+    }
+
+    /* Card contenitori base su sfondo chiaro */
+    body.mobile-v2 .glass-card {
+        background: var(--m-surface) !important;
+        color: var(--m-ink) !important;
+        border: 1px solid var(--m-border) !important;
+        border-radius: 16px !important;
+        box-shadow: var(--m-shadow-card) !important;
+        backdrop-filter: none !important;
+    }
+    body.mobile-v2 .glass-card h2,
+    body.mobile-v2 .glass-card h3,
+    body.mobile-v2 .glass-card h4 {
+        color: var(--m-ink) !important;
+    }
+
+    body.mobile-v2 .member-card.m-toolbar-enhanced {
+        padding: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+    }
+    body.mobile-v2 .member-card.m-toolbar-enhanced > .toolbar {
+        display: none !important;
+    }
+    body.mobile-v2.m-page-soci .member-card > .table-container,
+    body.mobile-v2.m-page-ricevute .member-card > .table-container {
+        display: none !important;
+    }
+
+    /* ========================================================================
+       6. HOME / DASHBOARD (MOCKUP 3 — SALDO HERO, ALERT ROSSO, GRIGLIA 2x2)
+       ======================================================================== */
+    body.mobile-v2 .m-home-v3 {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    body.mobile-v2 .m-balance-hero {
+        background: var(--m-surface);
+        border: 1px solid var(--m-border);
+        border-radius: 20px;
+        padding: 20px 16px 16px;
+        box-shadow: var(--m-shadow-card);
+        text-align: center;
+    }
+
+    body.mobile-v2 .m-balance-label {
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--m-muted);
+        margin-bottom: 4px;
+    }
+
+    body.mobile-v2 .m-balance-total {
+        font-size: clamp(2rem, 9.5vw, 2.55rem);
+        font-weight: 900;
+        color: var(--m-ink);
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.15;
+        margin-bottom: 16px;
+    }
+    body.mobile-v2 .m-balance-total.is-negative {
+        color: var(--m-red);
+    }
+
+    body.mobile-v2 .m-balance-subgrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    body.mobile-v2 .m-balance-subbox {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 64px;
+        padding: 12px 10px;
+        border-radius: 14px;
+        border: 1px solid var(--m-border);
+        background: #F8FAFC;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 0.12s ease, background 0.14s ease;
+    }
+    body.mobile-v2 .m-balance-subbox:active {
+        transform: scale(0.97);
+        background: var(--m-blue-soft);
+    }
+    body.mobile-v2 .m-balance-sublabel {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--m-muted);
+    }
+    body.mobile-v2 .m-balance-subval {
+        font-size: clamp(0.95rem, 4.2vw, 1.12rem);
+        font-weight: 800;
+        color: var(--m-ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Banner Alert Certificati in Scadenza */
+    body.mobile-v2 .m-cert-alert-banner {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 56px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px solid #FECACA;
+        background: var(--m-red-soft);
+        color: #B91C1C;
+        font-size: 0.98rem;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: inherit;
+        box-shadow: 0 3px 10px rgba(220, 38, 38, 0.08);
+        transition: transform 0.12s ease, background 0.15s ease;
+    }
+    body.mobile-v2 .m-cert-alert-banner:active {
+        transform: scale(0.98);
+        background: #FECACA;
+    }
+    body.mobile-v2 .m-cert-alert-banner.is-ok {
+        background: var(--m-green-soft);
+        border-color: #BBF7D0;
+        color: #15803D;
+        box-shadow: 0 3px 10px rgba(22, 163, 74, 0.08);
+    }
+    body.mobile-v2 .m-cert-alert-banner svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+    }
+
+    /* Griglia 2x2 Pannelli Azioni Rapide */
+    body.mobile-v2 .m-home-grid-2x2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    body.mobile-v2 .m-home-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-height: 124px;
+        padding: 18px 12px;
+        border-radius: 18px;
+        border: 1px solid var(--m-border);
+        background: var(--m-surface);
+        color: var(--m-ink);
+        font-size: 0.96rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        font-family: inherit;
+        box-shadow: var(--m-shadow-card);
+        transition: transform 0.13s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    body.mobile-v2 .m-home-tile:active {
+        transform: scale(0.96);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    body.mobile-v2 .m-home-tile-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    body.mobile-v2 .m-home-tile-icon svg {
+        width: 30px;
+        height: 30px;
+    }
+    body.mobile-v2 .m-home-tile-icon.tone-blue {
+        background: var(--m-blue-soft);
+        color: var(--m-blue);
+    }
+    body.mobile-v2 .m-home-tile-icon.tone-green {
+        background: var(--m-green-soft);
+        color: var(--m-green);
+    }
+    body.mobile-v2 .m-home-tile-icon.tone-purple {
+        background: var(--m-purple-soft);
+        color: var(--m-purple);
+    }
+    body.mobile-v2 .m-home-tile-icon.tone-slate {
+        background: #E2E8F0;
+        color: #1E293B;
+    }
+
+    /* Strip KPI compatta sotto la griglia 2x2 */
+    body.mobile-v2 .m-home-mini-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+    body.mobile-v2 .m-home-mini-card {
+        background: var(--m-surface);
+        border: 1px solid var(--m-border);
+        border-radius: 14px;
+        padding: 12px 8px;
+        text-align: center;
+        cursor: pointer;
+        font-family: inherit;
+        min-height: 62px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+    }
+    body.mobile-v2 .m-home-mini-card:active {
+        transform: scale(0.96);
+    }
+    body.mobile-v2 .m-home-mini-val {
+        font-size: 1.02rem;
+        font-weight: 800;
+        color: var(--m-ink);
+        font-variant-numeric: tabular-nums;
+    }
+    body.mobile-v2 .m-home-mini-lbl {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--m-muted);
+    }
+
+    /* ========================================================================
+       7. RICERCA "A POLLICE" + PILLOLE FILTRO ORIZZONTALI + PILLOLE CASSA
+       ======================================================================== */
+    body.mobile-v2 .m-cassa-pills {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    body.mobile-v2 .m-cassa-pill {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 48px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid var(--m-border);
+        background: var(--m-surface);
+        color: var(--m-ink);
+        font-size: clamp(0.84rem, 3.6vw, 0.95rem);
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        transition: transform 0.12s ease;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body.mobile-v2 .m-cassa-pill.pill-contanti {
+        background: var(--m-blue-soft);
+        border-color: #BFDBFE;
+        color: #1E40AF;
+    }
+    body.mobile-v2 .m-cassa-pill.pill-banca {
+        background: var(--m-surface);
+        border-color: var(--m-border-strong);
+        color: var(--m-ink-2);
+    }
+    body.mobile-v2 .m-cassa-pill strong {
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+    }
+    body.mobile-v2 .m-cassa-pill:active {
+        transform: scale(0.97);
+    }
+
     body.mobile-v2 .m-filter-bar {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        margin-bottom: 10px;
+        gap: 10px;
+        margin-bottom: 14px;
         position: sticky;
         top: 0;
         z-index: 20;
-        padding: 8px 10px;
-        background: rgba(15, 23, 42, 0.9);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
+        padding: 4px 0 8px;
+        background: var(--m-bg);
     }
 
     body.mobile-v2 .m-filter-search-row {
@@ -348,43 +808,49 @@
     }
     body.mobile-v2 .m-search-wrap svg {
         position: absolute;
-        left: 11px;
+        left: 14px;
         top: 50%;
         transform: translateY(-50%);
-        width: 16px;
-        height: 16px;
-        color: #64748b;
+        width: 19px;
+        height: 19px;
+        color: var(--m-muted);
         pointer-events: none;
     }
     body.mobile-v2 .m-search-input {
         width: 100%;
-        height: 42px;
-        padding: 0 32px 0 34px;
-        border-radius: 11px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(30, 41, 59, 0.7);
-        color: #f8fafc;
-        font-size: 0.9rem;
+        height: 48px;
+        padding: 0 42px 0 42px;
+        border-radius: 14px;
+        border: 1.5px solid var(--m-border-strong);
+        background: var(--m-surface);
+        color: var(--m-ink);
+        font-size: 16px; /* Previene zoom iOS */
+        font-weight: 500;
         font-family: inherit;
         outline: none;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    body.mobile-v2 .m-search-input::placeholder {
+        color: #94A3B8;
+    }
     body.mobile-v2 .m-search-input:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        border-color: var(--m-blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
     }
     body.mobile-v2 .m-search-clear {
         position: absolute;
         right: 6px;
         top: 50%;
         transform: translateY(-50%);
-        width: 26px;
-        height: 26px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
         border: none;
-        background: rgba(255, 255, 255, 0.1);
-        color: #cbd5e1;
-        font-size: 0.75rem;
+        background: #E2E8F0;
+        color: #334155;
+        font-size: 0.85rem;
+        font-weight: 800;
         display: none;
         align-items: center;
         justify-content: center;
@@ -394,50 +860,15 @@
         display: inline-flex;
     }
 
-    body.mobile-v2 .m-filter-trigger-btn {
-        height: 42px;
-        padding: 0 12px;
-        border-radius: 11px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(30, 41, 59, 0.75);
-        color: #e2e8f0;
-        font-size: 0.82rem;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        cursor: pointer;
-        flex-shrink: 0;
-        font-family: inherit;
-    }
-    body.mobile-v2 .m-filter-trigger-btn.has-active {
-        border-color: rgba(59, 130, 246, 0.55);
-        background: rgba(59, 130, 246, 0.16);
-        color: #93c5fd;
-    }
-    body.mobile-v2 .m-filter-count-pill {
-        background: var(--primary);
-        color: #fff;
-        font-size: 0.68rem;
-        font-weight: 800;
-        min-width: 18px;
-        height: 18px;
-        border-radius: 99px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 5px;
-    }
-
-    /* Riga Chips Scorrevole */
+    /* Pillole Filtro Orizzontali Scorrevoli (Altezza minima 44px!) */
     body.mobile-v2 .m-chips-row {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        padding: 1px 0;
+        padding: 2px 2px 4px;
     }
     body.mobile-v2 .m-chips-row::-webkit-scrollbar {
         display: none;
@@ -445,60 +876,732 @@
 
     body.mobile-v2 .m-chip {
         flex-shrink: 0;
-        height: 32px;
-        padding: 0 12px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.04);
-        color: #94a3b8;
-        font-size: 0.77rem;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 12px;
+        border: 1px solid var(--m-border);
+        background: var(--m-surface);
+        color: var(--m-ink-2);
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        font-family: inherit;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: all 0.14s ease;
+    }
+    body.mobile-v2 .m-chip:active {
+        transform: scale(0.95);
+    }
+    body.mobile-v2 .m-chip.chip-danger {
+        background: var(--m-red-soft);
+        border-color: #FECACA;
+        color: var(--m-red);
+    }
+    body.mobile-v2 .m-chip.chip-success {
+        background: #F0FDF4;
+        border-color: #BBF7D0;
+        color: #15803D;
+    }
+    body.mobile-v2 .m-chip.chip-warning {
+        background: #FFF7ED;
+        border-color: #FED7AA;
+        color: #C2410C;
+    }
+    body.mobile-v2 .m-chip.active {
+        background: var(--m-blue);
+        border-color: var(--m-blue);
+        color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+    body.mobile-v2 .m-chip.chip-danger.active {
+        background: var(--m-red);
+        border-color: var(--m-red);
+        color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);
+    }
+    body.mobile-v2 .m-chip.chip-success.active {
+        background: var(--m-green);
+        border-color: var(--m-green);
+        color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+    }
+    body.mobile-v2 .m-chip.chip-warning.active {
+        background: var(--m-orange);
+        border-color: var(--m-orange);
+        color: #FFFFFF;
+        box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+
+    /* ========================================================================
+       8. CARD SOCI (MOCKUP 1 — TOUCH-FIRST CON AZIONI DIRETTE)
+       ======================================================================== */
+    body.mobile-v2 #soci-cards-container,
+    body.mobile-v2 #ricevute-cards-container,
+    body.mobile-v2 #pn-cards-container {
+        padding: 0 !important;
+        display: flex !important;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    body.mobile-v2 .m-card-v3 {
+        background: var(--m-surface);
+        border: 1px solid var(--m-border);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: var(--m-shadow-card);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    body.mobile-v2 .m-card-v3.is-expired {
+        border-color: #FECACA;
+    }
+    body.mobile-v2 .m-card-v3.is-bozza {
+        border-color: #FED7AA;
+    }
+    body.mobile-v2 .m-card-v3.is-annullata {
+        background: #F8FAFC;
+        border-color: #E2E8F0;
+        opacity: 0.85;
+    }
+
+    body.mobile-v2 .m-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+    }
+
+    body.mobile-v2 .m-card-head-left {
+        min-width: 0;
+        flex: 1;
+    }
+
+    body.mobile-v2 .m-card-kicker {
+        font-size: 0.78rem;
         font-weight: 600;
+        color: var(--m-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+        flex-wrap: wrap;
+    }
+
+    body.mobile-v2 .m-card-title {
+        font-size: 1.16rem;
+        font-weight: 900;
+        color: var(--m-ink);
+        text-transform: uppercase;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+        word-break: break-word;
+    }
+
+    body.mobile-v2 .m-status-pill {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        padding: 6px 14px;
+        border-radius: 10px;
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #FFFFFF;
+    }
+    body.mobile-v2 .m-status-pill.st-attivo,
+    body.mobile-v2 .m-status-pill.st-emessa {
+        background: var(--m-green-bright);
+    }
+    body.mobile-v2 .m-status-pill.st-scaduta,
+    body.mobile-v2 .m-status-pill.st-annullata {
+        background: var(--m-red-bright);
+    }
+    body.mobile-v2 .m-status-pill.st-warning,
+    body.mobile-v2 .m-status-pill.st-bozza {
+        background: var(--m-orange);
+    }
+    body.mobile-v2 .m-status-pill.st-neutral {
+        background: #64748B;
+    }
+
+    /* Riga Contatti + Certificato Medico su Card Socio */
+    body.mobile-v2 .m-socio-mid-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    body.mobile-v2 .m-icon-circle-btn {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        border-radius: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border: 1.5px solid var(--m-border);
+        background: var(--m-surface);
+        color: var(--m-blue);
+        cursor: pointer;
+        transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    body.mobile-v2 .m-icon-circle-btn:active {
+        transform: scale(0.92);
+    }
+    body.mobile-v2 .m-icon-circle-btn.btn-call {
+        background: var(--m-blue-soft);
+        border-color: #BFDBFE;
+        color: var(--m-blue);
+    }
+    body.mobile-v2 .m-icon-circle-btn.btn-wa {
+        background: #25D366;
+        border-color: #22C55E;
+        color: #FFFFFF;
+        box-shadow: 0 3px 10px rgba(34, 197, 94, 0.28);
+    }
+    body.mobile-v2 .m-icon-circle-btn.is-disabled {
+        opacity: 0.35;
+        pointer-events: none;
+        background: #F1F5F9;
+        color: #94A3B8;
+        border-color: #E2E8F0;
+        box-shadow: none;
+    }
+    body.mobile-v2 .m-icon-circle-btn svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    body.mobile-v2 .m-cert-box {
+        flex: 1;
+        min-width: 0;
+        min-height: 46px;
+        padding: 5px 10px;
+        border-radius: 13px;
+        border: 1.5px solid var(--m-border);
+        background: #F8FAFC;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition: transform 0.12s ease;
+    }
+    body.mobile-v2 .m-socio-mid-row.has-urgent .m-cert-box svg {
+        display: none;
+    }
+    body.mobile-v2 .m-socio-mid-row.has-urgent .m-cert-box {
+        padding: 5px 9px;
+        justify-content: center;
+        text-align: center;
+    }
+    body.mobile-v2 .m-cert-box:active {
+        transform: scale(0.97);
+    }
+    body.mobile-v2 .m-cert-box svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        color: var(--m-ink-2);
+    }
+    body.mobile-v2 .m-cert-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    body.mobile-v2 .m-cert-lbl {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--m-muted);
+        line-height: 1.1;
+    }
+    body.mobile-v2 .m-cert-date {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--m-ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body.mobile-v2 .m-cert-box.cert-ok {
+        background: #F0FDF4;
+        border-color: #BBF7D0;
+    }
+    body.mobile-v2 .m-cert-box.cert-ok svg,
+    body.mobile-v2 .m-cert-box.cert-ok .m-cert-date {
+        color: #15803D;
+    }
+    body.mobile-v2 .m-cert-box.cert-warn {
+        background: #FEF3C7;
+        border-color: #FDE68A;
+    }
+    body.mobile-v2 .m-cert-box.cert-warn svg,
+    body.mobile-v2 .m-cert-box.cert-warn .m-cert-date {
+        color: #B45309;
+    }
+    body.mobile-v2 .m-cert-box.cert-expired {
+        background: var(--m-red-soft);
+        border-color: #FECACA;
+    }
+    body.mobile-v2 .m-cert-box.cert-expired svg,
+    body.mobile-v2 .m-cert-box.cert-expired .m-cert-date {
+        color: var(--m-red);
+    }
+
+    body.mobile-v2 .m-contact-urgent-btn {
+        min-height: 46px;
+        padding: 0 12px;
+        border-radius: 13px;
+        border: none;
+        background: var(--m-red-bright);
+        color: #FFFFFF;
+        font-size: 0.76rem;
+        font-weight: 900;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        cursor: pointer;
+        font-family: inherit;
+        flex-shrink: 0;
+        box-shadow: 0 3px 10px rgba(239, 68, 68, 0.28);
+    }
+    body.mobile-v2 .m-contact-urgent-btn:active {
+        transform: scale(0.95);
+    }
+
+    /* Griglie Pulsantoni Touch in Fondo alle Card (>= 46px altezza) */
+    body.mobile-v2 .m-card-actions-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    body.mobile-v2 .m-card-actions-3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+    }
+
+    body.mobile-v2 .m-btn-touch {
+        min-height: 46px;
+        padding: 10px 10px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        font-family: inherit;
+        transition: transform 0.12s ease, opacity 0.14s ease;
+        white-space: nowrap;
+    }
+    body.mobile-v2 .m-btn-touch:active {
+        transform: scale(0.96);
+    }
+    body.mobile-v2 .m-btn-touch svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+    body.mobile-v2 .m-btn-touch.btn-green {
+        background: var(--m-green);
+        color: #FFFFFF;
+        box-shadow: 0 3px 10px rgba(22, 163, 74, 0.24);
+    }
+    body.mobile-v2 .m-btn-touch.btn-wa-pill {
+        background: #DCFCE7;
+        border-color: #86EFAC;
+        color: #15803D;
+    }
+    body.mobile-v2 .m-btn-touch.btn-soft {
+        background: var(--m-surface-soft);
+        border-color: var(--m-border-strong);
+        color: var(--m-ink);
+    }
+    body.mobile-v2 .m-btn-touch.btn-danger-soft {
+        background: var(--m-red-soft);
+        border-color: #FECACA;
+        color: var(--m-red);
+    }
+    body.mobile-v2 .m-btn-touch.btn-blue {
+        background: var(--m-blue);
+        color: #FFFFFF;
+    }
+    body.mobile-v2 .m-btn-touch.is-disabled {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+
+    /* Dettagli espandibili secondari sulla card */
+    body.mobile-v2 .m-card-extra {
+        display: none;
+        padding-top: 12px;
+        border-top: 1px dashed var(--m-border-strong);
+        flex-direction: column;
+        gap: 8px;
+    }
+    body.mobile-v2 .m-card-v3.sc-open .m-card-extra {
+        display: flex;
+    }
+    body.mobile-v2 .m-extra-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.84rem;
+        color: var(--m-ink-2);
+    }
+    body.mobile-v2 .m-extra-row span:first-child {
+        color: var(--m-muted);
+        font-weight: 600;
+    }
+    body.mobile-v2 .m-extra-row strong {
+        color: var(--m-ink);
+        text-align: right;
+    }
+    body.mobile-v2 .m-extra-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+    }
+    body.mobile-v2 .m-extra-chip {
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--m-border-strong);
+        background: #F8FAFC;
+        color: var(--m-ink);
+        font-size: 0.8rem;
+        font-weight: 700;
         display: inline-flex;
         align-items: center;
         gap: 5px;
         cursor: pointer;
         font-family: inherit;
-        transition: all 0.15s ease;
     }
-    body.mobile-v2 .m-chip:active {
-        transform: scale(0.95);
-    }
-    body.mobile-v2 .m-chip.active {
-        background: rgba(59, 130, 246, 0.2);
-        border-color: rgba(59, 130, 246, 0.65);
-        color: #93c5fd;
-        box-shadow: 0 2px 10px rgba(59, 130, 246, 0.2);
-    }
-    body.mobile-v2 .m-chip.chip-danger.active {
-        background: rgba(239, 68, 68, 0.18);
-        border-color: rgba(239, 68, 68, 0.55);
-        color: #fca5a5;
-    }
-    body.mobile-v2 .m-chip.chip-success.active {
-        background: rgba(16, 185, 129, 0.18);
-        border-color: rgba(16, 185, 129, 0.55);
-        color: #6ee7b7;
-    }
-    body.mobile-v2 .m-chip.chip-warning.active {
-        background: rgba(245, 158, 11, 0.18);
-        border-color: rgba(245, 158, 11, 0.55);
-        color: #fcd34d;
-    }
-
-    /* Nascondi la vecchia .toolbar quando la Filter Bar v2 è attiva sulla card */
-    body.mobile-v2 .member-card.m-toolbar-enhanced > .toolbar {
-        display: none !important;
-    }
-    body.mobile-v2 .member-card.m-toolbar-enhanced {
-        padding: 8px !important;
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
+    body.mobile-v2 .m-extra-chip.danger {
+        background: var(--m-red-soft);
+        border-color: #FECACA;
+        color: var(--m-red);
     }
 
     /* ========================================================================
-       7. MODALI -> BOTTOM SHEET NATIVI & FIX GRIGLIE INLINE
+       9. CARD RICEVUTE (MOCKUP 2 — BOZZA vs EMESSA)
        ======================================================================== */
+    body.mobile-v2 .m-rec-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    body.mobile-v2 .m-rec-causale {
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: var(--m-muted);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    body.mobile-v2 .m-rec-amount {
+        font-size: 1.38rem;
+        font-weight: 900;
+        color: var(--m-green);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    body.mobile-v2 .m-rec-amount.is-annullata {
+        color: #94A3B8;
+        text-decoration: line-through;
+    }
+
+    /* ========================================================================
+       10. CARD LEGACY / ALTRI MODULI (Prima Nota, Istruttori, Compensi, Rimborsi, Magazzino)
+       ======================================================================== */
+    body.mobile-v2 .socio-card,
+    body.mobile-v2 .m-entity-card {
+        margin: 0 !important;
+        border-radius: 16px !important;
+        background: var(--m-surface) !important;
+        color: var(--m-ink) !important;
+        border: 1px solid var(--m-border) !important;
+        box-shadow: var(--m-shadow-card) !important;
+    }
+    body.mobile-v2 .socio-card.sc-expired,
+    body.mobile-v2 .m-entity-card.sc-expired {
+        border-color: #FECACA !important;
+        background: #FFFBFB !important;
+    }
+    body.mobile-v2 .socio-card.sc-warning,
+    body.mobile-v2 .m-entity-card.sc-warning {
+        border-color: #FDE68A !important;
+        background: #FFFDF7 !important;
+    }
+    body.mobile-v2 .sc-name {
+        color: var(--m-ink) !important;
+        font-weight: 800 !important;
+    }
+    body.mobile-v2 .sc-subtitle,
+    body.mobile-v2 .sc-detail-label {
+        color: var(--m-muted) !important;
+    }
+    body.mobile-v2 .sc-detail-value {
+        color: var(--m-ink) !important;
+    }
+    body.mobile-v2 .sc-detail-divider {
+        background: var(--m-border) !important;
+    }
+    body.mobile-v2 .sc-avatar {
+        background: var(--m-blue-soft) !important;
+        color: var(--m-blue) !important;
+        font-weight: 800 !important;
+    }
+    body.mobile-v2 .sc-action-btn {
+        min-height: 44px;
+        border-radius: 12px !important;
+        padding: 8px 14px !important;
+        background: var(--m-surface-soft) !important;
+        color: var(--m-ink) !important;
+        border: 1px solid var(--m-border-strong) !important;
+        font-weight: 700 !important;
+    }
+    body.mobile-v2 .sc-action-btn.primary {
+        background: var(--m-blue) !important;
+        color: #FFFFFF !important;
+        border-color: var(--m-blue) !important;
+    }
+    body.mobile-v2 .sc-action-btn.success {
+        background: var(--m-green) !important;
+        color: #FFFFFF !important;
+        border-color: var(--m-green) !important;
+    }
+    body.mobile-v2 .sc-action-btn.warning {
+        background: var(--m-orange-soft) !important;
+        color: #C2410C !important;
+        border-color: #FDBA74 !important;
+    }
+    body.mobile-v2 .sc-action-btn.danger {
+        background: var(--m-red-soft) !important;
+        color: var(--m-red) !important;
+        border-color: #FECACA !important;
+    }
+    body.mobile-v2 .sc-empty {
+        background: var(--m-surface);
+        border: 1px dashed var(--m-border-strong);
+        border-radius: 16px;
+        padding: 28px 16px;
+        text-align: center;
+        color: var(--m-muted);
+        font-weight: 600;
+    }
+    body.mobile-v2 .sc-load-more {
+        width: 100%;
+        min-height: 48px;
+        border-radius: 14px;
+        border: 1.5px solid var(--m-blue);
+        background: var(--m-surface);
+        color: var(--m-blue);
+        font-size: 0.9rem;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: inherit;
+    }
+
+    body.mobile-v2 .m-cards-replaced-table {
+        display: none !important;
+    }
+
+    /* KPI scroll grid per Compensi / Rimborsi / Prima Nota */
+    body.mobile-v2 .stats-row {
+        gap: 10px !important;
+        margin-bottom: 12px !important;
+    }
+    body.mobile-v2 .stats-row .stat-card {
+        background: var(--m-surface) !important;
+        border: 1px solid var(--m-border) !important;
+        border-radius: 16px !important;
+        color: var(--m-ink) !important;
+        box-shadow: var(--m-shadow-card) !important;
+    }
+    body.mobile-v2 .stats-row .stat-card .label {
+        color: var(--m-muted) !important;
+    }
+
+    body.mobile-v2 .m-kpi-scroll-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        scroll-snap-type: x mandatory;
+        gap: 10px !important;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+    }
+    body.mobile-v2 .m-kpi-scroll-grid::-webkit-scrollbar {
+        display: none;
+    }
+    body.mobile-v2 .m-kpi-scroll-grid > div {
+        flex: 0 0 74% !important;
+        scroll-snap-align: start;
+        border-radius: 14px !important;
+        padding: 12px 14px !important;
+        background: var(--m-surface) !important;
+        color: var(--m-ink) !important;
+        border: 1px solid var(--m-border) !important;
+    }
+
+    /* Magazzino Stepper Ergonomico */
+    body.mobile-v2 .m-qty-stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--m-surface-soft);
+        border: 1px solid var(--m-border-strong);
+        border-radius: 12px;
+        padding: 3px;
+    }
+    body.mobile-v2 .m-qty-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        border: none;
+        background: var(--m-surface);
+        color: var(--m-ink);
+        font-size: 1.2rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    body.mobile-v2 .m-qty-val {
+        min-width: 32px;
+        text-align: center;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--m-ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ========================================================================
+       11. FILTER SHEET, QUICK SHEET & MODALI -> BOTTOM SHEET CHIARI
+       ======================================================================== */
+    body.mobile-v2 #mobile-filter-sheet-backdrop,
+    body.mobile-v2 #mobile-quick-sheet-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.48);
+        backdrop-filter: blur(3px);
+        z-index: 9100;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+    body.mobile-v2 #mobile-filter-sheet-backdrop.open,
+    body.mobile-v2 #mobile-quick-sheet-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.mobile-v2 #mobile-filter-sheet,
+    body.mobile-v2 #mobile-quick-sheet {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 86dvh;
+        background: var(--m-surface);
+        color: var(--m-ink);
+        border-top: 1px solid var(--m-border);
+        border-radius: 24px 24px 0 0;
+        z-index: 9200;
+        transform: translateY(100%);
+        transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+        padding: 10px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -16px 48px rgba(15, 23, 42, 0.2);
+        overflow-y: auto;
+    }
+    body.mobile-v2 #mobile-filter-sheet.open,
+    body.mobile-v2 #mobile-quick-sheet.open {
+        transform: translateY(0);
+    }
+
+    body.mobile-v2 .m-sheet-handle {
+        width: 42px;
+        height: 4px;
+        border-radius: 99px;
+        background: #CBD5E1;
+        margin: 0 auto 12px;
+        flex-shrink: 0;
+    }
+    body.mobile-v2 .m-sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--m-border);
+    }
+    body.mobile-v2 .m-sheet-title {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: var(--m-ink);
+    }
+    body.mobile-v2 #mobile-filter-sheet .form-control,
+    body.mobile-v2 #mobile-quick-sheet .form-control {
+        min-height: 46px;
+        font-size: 16px;
+        border-radius: 12px;
+        background: #F8FAFC !important;
+        color: var(--m-ink) !important;
+        border: 1.5px solid var(--m-border-strong) !important;
+    }
+    body.mobile-v2 #mobile-filter-sheet label,
+    body.mobile-v2 #mobile-quick-sheet label {
+        color: var(--m-ink-2) !important;
+        font-weight: 700 !important;
+    }
+    body.mobile-v2 #mobile-filter-sheet .btn-outline,
+    body.mobile-v2 #mobile-quick-sheet .btn-outline {
+        background: #F8FAFC !important;
+        color: var(--m-ink) !important;
+        border: 1.5px solid var(--m-border-strong) !important;
+        border-radius: 12px !important;
+        min-height: 46px;
+        font-weight: 700;
+    }
+    body.mobile-v2 #mobile-filter-sheet .btn-primary,
+    body.mobile-v2 #mobile-quick-sheet .btn-primary {
+        background: var(--m-blue) !important;
+        color: #FFFFFF !important;
+        border-radius: 12px !important;
+        min-height: 48px;
+        font-weight: 800;
+    }
+
+    /* Modali Applicativi -> Bottom Sheet ergonomici (mantenendo leggibilità dei contenuti) */
     body.mobile-v2 #modal-overlay {
         align-items: flex-end !important;
         justify-content: center !important;
@@ -516,11 +1619,8 @@
         max-height: 92dvh !important;
         border-radius: 24px 24px 0 0 !important;
         padding: 14px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
         border-bottom: none !important;
-        background: linear-gradient(180deg, #162036 0%, #0f172a 100%) !important;
-        box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72) !important;
-        animation: mobileSheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: mobileSheetSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
         overscroll-behavior: contain;
     }
 
@@ -529,25 +1629,17 @@
         to   { transform: translateY(0); opacity: 1; }
     }
 
-    /* Handle visivo in cima al Bottom Sheet */
     body.mobile-v2 #modal-content::before {
         content: '';
         display: block;
         width: 42px;
         height: 4px;
         border-radius: 99px;
-        background: rgba(255, 255, 255, 0.22);
+        background: rgba(148, 163, 184, 0.45);
         margin: 0 auto 12px auto;
         flex-shrink: 0;
     }
 
-    body.mobile-v2 #modal-content > div:first-child h2 {
-        font-size: 1.15rem !important;
-        font-weight: 700 !important;
-        line-height: 1.25 !important;
-    }
-
-    /* Forza tutte le griglie inline nei modali a collassare ordinatamente su schermi stretti */
     body.mobile-v2 #modal-content div[style*="grid-template-columns"] {
         grid-template-columns: 1fr !important;
         gap: 0.75rem !important;
@@ -556,368 +1648,10 @@
     body.mobile-v2 #modal-content input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
     body.mobile-v2 #modal-content select,
     body.mobile-v2 #modal-content button.btn {
-        min-height: 44px;
-        font-size: 16px; /* Previene zoom automatico su iOS Safari */
-    }
-    body.mobile-v2 #modal-content .form-group {
-        margin-bottom: 0.9rem !important;
+        min-height: 46px;
+        font-size: 16px;
     }
 
-    /* ========================================================================
-       8. FILTER SHEET & QUICK ACTION SHEET
-       ======================================================================== */
-    body.mobile-v2 #mobile-filter-sheet-backdrop,
-    body.mobile-v2 #mobile-quick-sheet-backdrop {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.6);
-        backdrop-filter: blur(4px);
-        z-index: 9100;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.22s ease;
-    }
-    body.mobile-v2 #mobile-filter-sheet-backdrop.open,
-    body.mobile-v2 #mobile-quick-sheet-backdrop.open {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
-    body.mobile-v2 #mobile-filter-sheet,
-    body.mobile-v2 #mobile-quick-sheet {
-        display: flex;
-        flex-direction: column;
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        max-height: 85dvh;
-        background: linear-gradient(180deg, #162036 0%, #0f172a 100%);
-        border-top: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 24px 24px 0 0;
-        z-index: 9200;
-        transform: translateY(100%);
-        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-        padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px));
-        box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.65);
-        overflow-y: auto;
-    }
-    body.mobile-v2 #mobile-filter-sheet.open,
-    body.mobile-v2 #mobile-quick-sheet.open {
-        transform: translateY(0);
-    }
-
-    body.mobile-v2 .m-sheet-handle {
-        width: 40px;
-        height: 4px;
-        border-radius: 99px;
-        background: rgba(255, 255, 255, 0.22);
-        margin: 0 auto 12px;
-        flex-shrink: 0;
-    }
-    body.mobile-v2 .m-sheet-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 14px;
-        padding-bottom: 10px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    body.mobile-v2 .m-sheet-title {
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: #f8fafc;
-    }
-
-    /* ========================================================================
-       9. DASHBOARD "WOW STYLE" & KPI HORIZONTAL STRIPS
-       ======================================================================== */
-    body.mobile-v2 .m-hero-card {
-        background: linear-gradient(135deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.95) 100%);
-        border: 1px solid rgba(59, 130, 246, 0.28);
-        border-radius: 18px;
-        padding: 14px 15px;
-        margin-bottom: 12px;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-    body.mobile-v2 .m-hero-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 10px;
-    }
-    body.mobile-v2 .m-hero-title {
-        font-size: 1rem;
-        font-weight: 800;
-        color: #f8fafc;
-        letter-spacing: -0.01em;
-    }
-    body.mobile-v2 .m-hero-season {
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: #93c5fd;
-        background: rgba(59, 130, 246, 0.16);
-        border: 1px solid rgba(59, 130, 246, 0.32);
-        padding: 3px 9px;
-        border-radius: 99px;
-        white-space: nowrap;
-    }
-    body.mobile-v2 .m-health-meta {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 0.76rem;
-        color: #94a3b8;
-        margin-bottom: 6px;
-    }
-    body.mobile-v2 .m-health-bar {
-        height: 8px;
-        width: 100%;
-        border-radius: 99px;
-        background: rgba(255, 255, 255, 0.08);
-        overflow: hidden;
-    }
-    body.mobile-v2 .m-health-fill {
-        height: 100%;
-        border-radius: 99px;
-        background: linear-gradient(90deg, #10b981, #3b82f6);
-        transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    body.mobile-v2 .m-sync-strip {
-        margin-top: 10px;
-        padding-top: 9px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-    }
-    body.mobile-v2 .m-sync-text {
-        font-size: 0.72rem;
-        color: #cbd5e1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    body.mobile-v2 .m-sync-strip.is-offline .m-sync-text strong {
-        color: #fca5a5;
-    }
-    body.mobile-v2 .m-sync-strip.is-online .m-sync-text strong {
-        color: #6ee7b7;
-    }
-    body.mobile-v2 .m-sync-btn {
-        flex-shrink: 0;
-        height: 30px;
-        padding: 0 10px;
-        border-radius: 99px;
-        border: 1px solid rgba(59, 130, 246, 0.5);
-        background: rgba(59, 130, 246, 0.18);
-        color: #93c5fd;
-        font-size: 0.73rem;
-        font-weight: 700;
-        cursor: pointer;
-        font-family: inherit;
-    }
-    body.mobile-v2 .m-sync-btn.online {
-        border-color: rgba(16, 185, 129, 0.45);
-        background: rgba(16, 185, 129, 0.16);
-        color: #6ee7b7;
-    }
-    body.mobile-v2 .m-sync-btn:active {
-        transform: scale(0.95);
-    }
-
-    /* Quick Actions Strip (Dashboard) */
-    body.mobile-v2 .m-quick-actions-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-        margin-bottom: 12px;
-    }
-    body.mobile-v2 .m-qa-tile {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 10px 4px;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.09);
-        background: rgba(30, 41, 59, 0.65);
-        color: #e2e8f0;
-        font-size: 0.72rem;
-        font-weight: 600;
-        cursor: pointer;
-        font-family: inherit;
-        transition: transform 0.14s ease, background 0.15s ease;
-    }
-    body.mobile-v2 .m-qa-tile:active {
-        transform: scale(0.94);
-    }
-    body.mobile-v2 .m-qa-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    /* KPI Grid 2x2 migliorata */
-    body.mobile-v2 .stats-row {
-        gap: 8px !important;
-        margin-bottom: 12px !important;
-    }
-    body.mobile-v2 .stats-row .stat-card {
-        border-radius: 16px !important;
-        padding: 12px 10px !important;
-        background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.9)) !important;
-        border: 1px solid rgba(255, 255, 255, 0.09) !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
-    }
-    body.mobile-v2 .stats-row .stat-card .value {
-        font-variant-numeric: tabular-nums;
-        font-size: 1.28rem !important;
-    }
-
-    /* KPI strips orizzontali su Rimborsi / Compensi / Istruttori */
-    body.mobile-v2 .m-kpi-scroll-grid {
-        display: flex !important;
-        flex-direction: row !important;
-        overflow-x: auto !important;
-        scroll-snap-type: x mandatory;
-        gap: 10px !important;
-        padding-bottom: 2px;
-        scrollbar-width: none;
-    }
-    body.mobile-v2 .m-kpi-scroll-grid::-webkit-scrollbar {
-        display: none;
-    }
-    body.mobile-v2 .m-kpi-scroll-grid > div {
-        flex: 0 0 74% !important;
-        scroll-snap-align: start;
-        border-radius: 14px !important;
-        padding: 12px 14px !important;
-    }
-
-    /* ========================================================================
-       10. CARD DESIGN RAFFINATO + QUICK ACTIONS + NUOVI MODULI
-       ======================================================================== */
-    body.mobile-v2 #soci-cards-container,
-    body.mobile-v2 #ricevute-cards-container,
-    body.mobile-v2 #pn-cards-container {
-        padding: 4px 0 !important;
-    }
-
-    body.mobile-v2 .socio-card,
-    body.mobile-v2 .m-entity-card {
-        margin: 0 0 10px 0 !important;
-        border-radius: 16px !important;
-        background: rgba(30, 41, 59, 0.72) !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-        transition: transform 0.12s ease, border-color 0.2s ease;
-    }
-    body.mobile-v2 .socio-card.sc-expired,
-    body.mobile-v2 .m-entity-card.sc-expired {
-        border-color: rgba(239, 68, 68, 0.35) !important;
-        background: linear-gradient(145deg, rgba(239, 68, 68, 0.09), rgba(30, 41, 59, 0.75)) !important;
-    }
-    body.mobile-v2 .socio-card.sc-warning,
-    body.mobile-v2 .m-entity-card.sc-warning {
-        border-color: rgba(245, 158, 11, 0.35) !important;
-        background: linear-gradient(145deg, rgba(245, 158, 11, 0.09), rgba(30, 41, 59, 0.75)) !important;
-    }
-    body.mobile-v2 .sc-header {
-        padding: 12px 12px !important;
-        gap: 10px !important;
-    }
-    body.mobile-v2 .sc-header:active {
-        background: rgba(255, 255, 255, 0.03);
-    }
-
-    /* Micro-azione 1-tap visibile direttamente sulla card chiusa */
-    body.mobile-v2 .m-card-quick-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(255, 255, 255, 0.06);
-        color: #e2e8f0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.95rem;
-        cursor: pointer;
-        flex-shrink: 0;
-        transition: transform 0.12s ease, background 0.15s ease;
-    }
-    body.mobile-v2 .m-card-quick-btn:active {
-        transform: scale(0.9);
-    }
-    body.mobile-v2 .m-card-quick-btn.btn-wa {
-        border-color: rgba(16, 185, 129, 0.35);
-        background: rgba(16, 185, 129, 0.12);
-        color: #34d399;
-    }
-    body.mobile-v2 .m-card-quick-btn.btn-pay {
-        border-color: rgba(59, 130, 246, 0.35);
-        background: rgba(59, 130, 246, 0.12);
-        color: #60a5fa;
-    }
-
-    body.mobile-v2 .sc-action-btn {
-        min-height: 40px;
-        border-radius: 10px !important;
-        padding: 8px 12px !important;
-    }
-
-    /* Nascondi tabelle desktop sui moduli potenziati con card mobile v2 */
-    body.mobile-v2 .m-cards-replaced-table {
-        display: none !important;
-    }
-
-    /* Magazzino Stepper Ergonomico */
-    body.mobile-v2 .m-qty-stepper {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(15, 23, 42, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        padding: 3px;
-    }
-    body.mobile-v2 .m-qty-btn {
-        width: 38px;
-        height: 38px;
-        border-radius: 9px;
-        border: none;
-        background: rgba(255, 255, 255, 0.08);
-        color: #f8fafc;
-        font-size: 1.15rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-    }
-    body.mobile-v2 .m-qty-btn:active {
-        background: rgba(59, 130, 246, 0.3);
-        transform: scale(0.92);
-    }
-    body.mobile-v2 .m-qty-val {
-        min-width: 32px;
-        text-align: center;
-        font-size: 1rem;
-        font-weight: 800;
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* Nascondi post-it flottanti desktop su mobile quando v2 è attivo (gestiti via Sheet) */
     body.mobile-v2 .postit-note {
         max-width: calc(100vw - 24px) !important;
     }

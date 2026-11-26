@@ -1,7 +1,8 @@
 /**
- * Gestionale ASD — Mobile UX v2 Controller
- * Migliora l'esperienza mobile (<= 768px) rendendola fluida, reattiva e "wow style".
- * Completamente isolato: attivabile/disattivabile a runtime (rollback istantaneo).
+ * Gestionale ASD — Mobile UX v3 Controller (One-Handed / Thumb-Zone)
+ * Attivo SOLO su viewport <= 768px quando body ha la classe .mobile-v2.
+ * Zero impatto su Desktop (> 768px), zero modifiche alla logica di business,
+ * rollback istantaneo in-app verso la vista mobile classica.
  */
 (function () {
     'use strict';
@@ -9,30 +10,38 @@
     const STORAGE_KEY = 'asd_mobile_ui_v2';
 
     const PAGE_META = {
-        'dashboard':              { title: 'Dashboard',         drawer: false, fab: { label: 'Azioni', icon: 'plus', action: 'quickSheet' } },
-        'soci':                   { title: 'Anagrafica Soci',   drawer: false, fab: { label: 'Nuovo Socio', icon: 'plus', action: () => app.openAddSocioModal() } },
-        'ricevute':               { title: 'Ricevute',          drawer: false, fab: { label: 'Nuova', icon: 'plus', action: () => app.openAddRicevutaModal() } },
-        'primanota':              { title: 'Prima Nota',        drawer: false, fab: { label: 'Movimento', icon: 'plus', action: () => app.showPrimaNotaForm() } },
-        'sala-pesi':              { title: 'Calendario',        drawer: true,  fab: { label: 'Attività', icon: 'plus', action: () => app.openNewCorsoModal() } },
-        'corsi':                  { title: 'Corsi',             drawer: true,  fab: { label: 'Pianifica', icon: 'plus', action: () => app.openNewCorsoModal() } },
-        'eventi':                 { title: 'Eventi',            drawer: true,  fab: { label: 'Evento', icon: 'plus', action: () => app.openEventoModal() } },
-        'istruttori':             { title: 'Istruttori',        drawer: true,  fab: { label: 'Istruttore', icon: 'plus', action: () => app.openAddIstruttoreModal() } },
-        'dati-organizzazione':    { title: 'Dati ASD',          drawer: true,  fab: null },
-        'ricevute-collaboratori': { title: 'Collaboratori',     drawer: true,  fab: { label: 'Compenso', icon: 'plus', action: () => app.openCompensoIstruttoreModal() } },
-        'magazzino':              { title: 'Magazzino',         drawer: true,  fab: { label: 'Articolo', icon: 'plus', action: () => app.openMagazzinoModal() } },
-        'rimborsi':               { title: 'Rimborsi Spese',    drawer: true,  fab: { label: 'Rimborso', icon: 'plus', action: () => app.openRimborsoModal() } },
-        'verbali':                { title: 'Verbali',           drawer: true,  fab: null },
-        'acquisizione-scansioni': { title: 'Scansioni',         drawer: true,  fab: null },
-        'schede-atleti':          { title: 'Schede Atleti',     drawer: true,  fab: null },
-        'database':               { title: 'Impostazioni',      drawer: true,  fab: null },
-        'guida':                  { title: 'Guida',             drawer: true,  fab: null }
+        'dashboard':              { title: 'Gestionale ASD',    headerMode: 'offline', drawer: false, fab: { label: 'Azioni', action: 'quickSheet' } },
+        'soci':                   { title: 'Gestionale ASD',    headerMode: 'filtra',  drawer: false, fab: { label: 'Nuovo Socio', action: () => app.openAddSocioModal() } },
+        'ricevute':               { title: 'Cassa & Ricevute',  headerMode: 'filtra',  drawer: false, fab: { label: 'Nuova Ricevuta', action: () => app.openAddRicevutaModal() } },
+        'primanota':              { title: 'Prima Nota',        headerMode: 'filtra',  drawer: false, fab: { label: 'Movimento', action: () => app.showPrimaNotaForm() } },
+        'schede-atleti':          { title: 'Schede Atleti',     headerMode: 'offline', drawer: false, fab: null },
+        'sala-pesi':              { title: 'Calendario',        headerMode: 'offline', drawer: true,  fab: { label: 'Attività', action: () => app.openNewCorsoModal() } },
+        'corsi':                  { title: 'Corsi',             headerMode: 'offline', drawer: true,  fab: { label: 'Pianifica', action: () => app.openNewCorsoModal() } },
+        'eventi':                 { title: 'Eventi',            headerMode: 'offline', drawer: true,  fab: { label: 'Evento', action: () => app.openEventoModal() } },
+        'istruttori':             { title: 'Istruttori',        headerMode: 'offline', drawer: true,  fab: { label: 'Istruttore', action: () => app.openAddIstruttoreModal() } },
+        'dati-organizzazione':    { title: 'Dati ASD',          headerMode: 'offline', drawer: true,  fab: null },
+        'ricevute-collaboratori': { title: 'Collaboratori',     headerMode: 'filtra',  drawer: true,  fab: { label: 'Compenso', action: () => app.openCompensoIstruttoreModal() } },
+        'magazzino':              { title: 'Magazzino',         headerMode: 'offline', drawer: true,  fab: { label: 'Articolo', action: () => app.openMagazzinoModal() } },
+        'rimborsi':               { title: 'Rimborsi Spese',    headerMode: 'filtra',  drawer: true,  fab: { label: 'Rimborso', action: () => app.openRimborsoModal() } },
+        'verbali':                { title: 'Verbali',           headerMode: 'offline', drawer: true,  fab: null },
+        'acquisizione-scansioni': { title: 'Scansione QR',      headerMode: 'offline', drawer: true,  fab: null },
+        'database':               { title: 'Impostazioni',      headerMode: 'offline', drawer: true,  fab: null },
+        'guida':                  { title: 'Guida',             headerMode: 'offline', drawer: true,  fab: null }
     };
 
     const SVG = {
-        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
         search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-        filter: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>',
-        pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>'
+        phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+        whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.82 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.91-1.26-4.81-4.2-4.96-4.39-.14-.2-1.19-1.58-1.19-3.01 0-1.43.75-2.14 1.02-2.43.27-.29.58-.36.78-.36.19 0 .39.01.56.01.18.01.42-.07.66.5.24.59.82 2.02.9 2.17.07.15.12.32.02.51-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.26 1.64 2.04 1.13 1 2.08 1.32 2.38 1.46.29.15.46.12.63-.07.17-.2.73-.85.93-1.15.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.7-.17 1.38z"/></svg>',
+        cert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>',
+        alertTriangle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        checkCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+        receiptPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+        userPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
+        verbali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
+        qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h7"/></svg>',
+        pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>'
     };
 
     function esc(s) {
@@ -45,13 +54,61 @@
             .replace(/'/g, '&#39;');
     }
 
+    function fmtEuro(val) {
+        const num = Number(val) || 0;
+        const neg = num < 0 ? '-' : '';
+        const [intPart, decPart] = Math.abs(num).toFixed(2).split('.');
+        return neg + intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decPart;
+    }
+
+    function fmtEuroShort(val) {
+        const num = Number(val) || 0;
+        const neg = num < 0 ? '-' : '';
+        const hasCents = Math.abs(num - Math.trunc(num)) > 0.004;
+        const [intPart, decPart] = Math.abs(num).toFixed(hasCents ? 2 : 0).split('.');
+        const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return neg + (decPart !== undefined ? `${grouped},${decPart}` : grouped);
+    }
+
+    function fmtShortDate(iso) {
+        if (!iso) return '';
+        const parts = String(iso).split('T')[0].split('-');
+        if (parts.length === 3) {
+            return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+        }
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yy = String(d.getFullYear()).slice(-2);
+        return `${dd}/${mm}/${yy}`;
+    }
+
+    function parseLocalDate(iso) {
+        if (!iso) return null;
+        const parts = String(iso).split('T')[0].split('-');
+        let d;
+        if (parts.length === 3) {
+            d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        } else {
+            d = new Date(iso);
+        }
+        if (isNaN(d.getTime())) return null;
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
     const MobileUX = {
         _initialized: false,
         _enhancing: false,
         _mainObserver: null,
         _lastScrollY: 0,
         _popstateGuard: false,
-        _sheetMode: null, // 'filter' | 'quick' | 'postit' | null
+        _sheetMode: null,
+        _activeFilterCfg: null,
+        _activeFilterBar: null,
+        _mobileSociChip: 'ANNO_CORRENTE',   // 'ANNO_CORRENTE' | 'ATTIVO' | 'QUOTA_SCADUTA' | 'RINNOVI' | 'ALL'
+        _mobileRicevuteStato: 'all',        // 'all' | 'bozza' | 'emessa' | 'annullata'
 
         isEnabled() {
             return localStorage.getItem(STORAGE_KEY) !== 'false';
@@ -73,7 +130,7 @@
             } else {
                 this._ensureShellElements();
                 if (typeof app !== 'undefined' && typeof app.toast === 'function') {
-                    app.toast('Interfaccia Mobile Moderna (v2) attivata', 'success');
+                    app.toast('Interfaccia Mobile Touch-First attivata', 'success');
                 }
             }
 
@@ -109,18 +166,21 @@
                 if (this.isEnabled() && this.isMobileViewport()) {
                     this.syncAll();
                 } else if (!this.isMobileViewport()) {
-                    document.body.classList.remove('has-mobile-fab', 'has-filter-bar');
+                    document.body.classList.remove(
+                        'has-mobile-fab', 'has-filter-bar',
+                        'm-page-dashboard', 'm-page-soci', 'm-page-ricevute'
+                    );
                 }
             });
         },
 
         // ====================================================================
-        // WRAPPER METODI APP (zero flash caricamento + hook modali/filtri)
+        // WRAPPER METODI APP (non distruttivo: desktop e classico intatti)
         // ====================================================================
         _wrapAppMethods() {
             if (typeof app === 'undefined') return;
 
-            // 1. Elimina flash "Sto caricando..." in mobile v2
+            // 1. Navigazione rapida senza flash
             const origShowPage = app.showPage.bind(app);
             app.showPage = (pageId) => {
                 if (this.isEnabled() && this.isMobileViewport()) {
@@ -130,7 +190,31 @@
                 }
             };
 
-            // 2. Hook openModal / closeModal per history back & inputmode
+            // 2. Renderer dedicato Soci Cards (solo mobile v2)
+            if (typeof app.renderSociCards === 'function') {
+                const origRenderSociCards = app.renderSociCards.bind(app);
+                app.renderSociCards = (soci, filtered, visibleLimit) => {
+                    if (this.isEnabled() && this.isMobileViewport()) {
+                        this._renderSociCardsV3(soci, filtered, visibleLimit);
+                    } else {
+                        origRenderSociCards(soci, filtered, visibleLimit);
+                    }
+                };
+            }
+
+            // 3. Renderer dedicato Ricevute Cards (solo mobile v2)
+            if (typeof app.renderRicevuteCards === 'function') {
+                const origRenderRicevuteCards = app.renderRicevuteCards.bind(app);
+                app.renderRicevuteCards = (receipts) => {
+                    if (this.isEnabled() && this.isMobileViewport()) {
+                        this._renderRicevuteCardsV3(receipts);
+                    } else {
+                        origRenderRicevuteCards(receipts);
+                    }
+                };
+            }
+
+            // 4. Hook openModal / closeModal
             const origOpenModal = app.openModal.bind(app);
             app.openModal = (title, contentHtml) => {
                 origOpenModal(title, contentHtml);
@@ -150,51 +234,41 @@
                 }
             };
 
-            // 3. Hook filterCompensi & filterRimborsi per aggiornare subito le mobile cards
+            // 5. Hook Compensi & Rimborsi
             if (typeof app.filterCompensi === 'function') {
                 const origFC = app.filterCompensi.bind(app);
                 app.filterCompensi = () => {
                     origFC();
-                    if (this.isEnabled() && this.isMobileViewport()) {
-                        this._renderCompensiCards();
-                    }
+                    if (this.isEnabled() && this.isMobileViewport()) this._renderCompensiCards();
                 };
             }
-
             if (typeof app.filterRimborsi === 'function') {
                 const origFR = app.filterRimborsi.bind(app);
                 app.filterRimborsi = () => {
                     origFR();
-                    if (this.isEnabled() && this.isMobileViewport()) {
-                        this._renderRimborsiCards();
-                    }
+                    if (this.isEnabled() && this.isMobileViewport()) this._renderRimborsiCards();
                 };
             }
 
-            // 4. Hook renderPostit per aggiornare dot in topbar e sheet
+            // 6. Hook renderPostit
             if (typeof app.renderPostit === 'function') {
                 const origRP = app.renderPostit.bind(app);
                 app.renderPostit = () => {
                     origRP();
-                    this._syncPostitIndicator();
-                    if (this._sheetMode === 'postit') {
-                        this._renderPostitSheetBody();
-                    }
+                    if (this._sheetMode === 'postit') this._renderPostitSheetBody();
                 };
             }
 
-            // 5. Hook renderDatabase per mostrare sempre il toggle rollback in Impostazioni
+            // 7. Hook renderDatabase per rollback toggle in Impostazioni
             if (typeof app.renderDatabase === 'function') {
                 const origRD = app.renderDatabase.bind(app);
                 app.renderDatabase = () => {
                     origRD();
-                    if (this.isMobileViewport()) {
-                        this._injectSettingsRollbackCard();
-                    }
+                    if (this.isMobileViewport()) this._injectSettingsRollbackCard();
                 };
             }
 
-            // 6. Hook mobileBottomNav drawer open/close per popstate, FAB & rollback toggle
+            // 8. Hook mobileBottomNav drawer open/close
             if (typeof mobileBottomNav !== 'undefined') {
                 const origOpenMenu = mobileBottomNav.openMenu.bind(mobileBottomNav);
                 mobileBottomNav.openMenu = () => {
@@ -218,10 +292,8 @@
         },
 
         _fastShowPage(pageId, origShowPage) {
-            // Chiudi eventuali sheet aperti
             this.closeSheets(true);
 
-            // Salva scroll esattamente come showPage originale
             const main = document.getElementById('main-content');
             const tableContainer = document.querySelector('#main-content .table-container') || document.querySelector('.table-container');
             if (app.state.currentPage === 'soci' && tableContainer) {
@@ -260,27 +332,17 @@
             switch (pageId) {
                 case 'dashboard': app.renderDashboard(); break;
                 case 'soci': {
-                    const targetSociScroll = app.state.lastSociScroll || parseFloat(localStorage.getItem('asd_last_soci_scroll')) || 0;
+                    this._mobileSociChip = 'ANNO_CORRENTE';
                     app.renderSoci();
-                    if (targetSociScroll > 0 && typeof app.restoreTableScroll === 'function') {
-                        app.restoreTableScroll('soci', targetSociScroll);
-                    }
                     break;
                 }
                 case 'ricevute': {
-                    const targetRicevuteScroll = app.state.lastRicevuteScroll || parseFloat(localStorage.getItem('asd_last_ricevute_scroll')) || 0;
+                    this._mobileRicevuteStato = 'all';
                     app.renderRicevute(false);
-                    if (targetRicevuteScroll > 0 && typeof app.restoreTableScroll === 'function') {
-                        app.restoreTableScroll('ricevute', targetRicevuteScroll);
-                    }
                     break;
                 }
                 case 'primanota': {
-                    const targetPnScroll = app.state.lastPrimaNotaScroll || parseFloat(localStorage.getItem('asd_last_primanota_scroll')) || 0;
                     app.renderPrimaNota(false);
-                    if (targetPnScroll > 0 && typeof app.restoreTableScroll === 'function') {
-                        app.restoreTableScroll('primanota', targetPnScroll);
-                    }
                     break;
                 }
                 case 'ricevute-collaboratori': app.renderRicevuteCollaboratori(); break;
@@ -318,55 +380,39 @@
         },
 
         // ====================================================================
-        // SHELL DOM (Topbar title/actions, FAB, Filter Sheet, Quick Sheet)
+        // SHELL DOM (Topbar Title + Right Slot, FAB +, Sheets)
         // ====================================================================
         _ensureShellElements() {
             if (!this.isEnabled()) return;
 
-            // 1. Titolo pagina dinamico nella topbar
             const logoArea = document.querySelector('aside .logo-area');
             if (logoArea && !document.getElementById('mobile-topbar-page-title')) {
                 const titleSpan = document.createElement('span');
                 titleSpan.id = 'mobile-topbar-page-title';
                 titleSpan.className = 'm-v2-only';
-                titleSpan.textContent = 'Dashboard';
+                titleSpan.textContent = 'Gestionale ASD';
                 logoArea.appendChild(titleSpan);
                 logoArea.classList.add('has-page-title');
             }
 
-            // 2. Pulsanti rapidi nella topbar (Cerca + Post-it)
             const asideActions = document.querySelector('aside .aside-actions');
-            if (asideActions && !document.getElementById('m-topbar-quick-actions')) {
-                const wrap = document.createElement('div');
-                wrap.id = 'm-topbar-quick-actions';
-                wrap.className = 'm-topbar-quick-actions m-v2-only';
-                wrap.innerHTML = `
-                    <button type="button" class="m-topbar-icon-btn" id="m-topbar-search-btn" title="Cerca" aria-label="Cerca nella pagina">
-                        ${SVG.search}
-                    </button>
-                    <button type="button" class="m-topbar-icon-btn" id="m-topbar-postit-btn" title="Note Post-it" aria-label="Note rapide Post-it">
-                        ${SVG.pin}
-                        <span class="m-topbar-dot" id="m-topbar-postit-dot" style="display:none;"></span>
-                    </button>
-                `;
-                asideActions.insertBefore(wrap, asideActions.firstChild);
-
-                document.getElementById('m-topbar-search-btn').addEventListener('click', () => this._focusSearchOrQuickSheet());
-                document.getElementById('m-topbar-postit-btn').addEventListener('click', () => this.openPostitSheet());
+            if (asideActions && !document.getElementById('m-topbar-right-slot')) {
+                const slot = document.createElement('div');
+                slot.id = 'm-topbar-right-slot';
+                slot.className = 'm-v2-only';
+                asideActions.appendChild(slot);
             }
 
-            // 3. FAB Contestuale
             if (!document.getElementById('mobile-fab')) {
                 const fab = document.createElement('button');
                 fab.id = 'mobile-fab';
                 fab.type = 'button';
-                fab.setAttribute('aria-label', 'Azione rapida');
+                fab.setAttribute('aria-label', 'Nuova azione rapida');
                 fab.innerHTML = `${SVG.plus}<span id="mobile-fab-label">Nuovo</span>`;
                 fab.addEventListener('click', () => this._handleFabClick());
                 document.body.appendChild(fab);
             }
 
-            // 4. Filter Bottom Sheet
             if (!document.getElementById('mobile-filter-sheet')) {
                 const backdrop = document.createElement('div');
                 backdrop.id = 'mobile-filter-sheet-backdrop';
@@ -379,7 +425,7 @@
                 sheet.innerHTML = `
                     <div class="m-sheet-handle"></div>
                     <div class="m-sheet-header">
-                        <span class="m-sheet-title" id="m-filter-sheet-title">Filtri</span>
+                        <span class="m-sheet-title" id="m-filter-sheet-title">Filtri & Azioni</span>
                         <button type="button" class="mnd-close-btn" id="m-filter-sheet-close" aria-label="Chiudi">✕</button>
                     </div>
                     <div id="m-filter-sheet-body"></div>
@@ -389,7 +435,6 @@
                 document.getElementById('m-filter-sheet-close').addEventListener('click', () => this.closeSheets());
             }
 
-            // 5. Quick Action / Post-it Bottom Sheet
             if (!document.getElementById('mobile-quick-sheet')) {
                 const backdrop = document.createElement('div');
                 backdrop.id = 'mobile-quick-sheet-backdrop';
@@ -414,44 +459,92 @@
         },
 
         _cleanupInjectedUI() {
-            document.body.classList.remove('has-mobile-fab', 'has-filter-bar');
+            document.body.classList.remove(
+                'has-mobile-fab', 'has-filter-bar',
+                'm-page-dashboard', 'm-page-soci', 'm-page-ricevute'
+            );
             const logoArea = document.querySelector('aside .logo-area');
             if (logoArea) logoArea.classList.remove('has-page-title');
 
-            document.querySelectorAll('.m-v2-only, #mobile-fab, #mobile-filter-sheet-backdrop, #mobile-filter-sheet, #mobile-quick-sheet-backdrop, #mobile-quick-sheet').forEach(el => el.remove());
-            document.querySelectorAll('.m-filter-bar, .m-hero-card, .m-quick-actions-grid, #mobile-istruttori-cards, #mobile-compensi-cards, #mobile-rimborsi-cards, #mobile-magazzino-cards').forEach(el => el.remove());
+            document.querySelectorAll(
+                '.m-v2-only, #mobile-fab, #mobile-filter-sheet-backdrop, #mobile-filter-sheet, #mobile-quick-sheet-backdrop, #mobile-quick-sheet, .m-home-v3, .m-cassa-pills, .m-filter-bar, #mobile-istruttori-cards, #mobile-compensi-cards, #mobile-rimborsi-cards, #mobile-magazzino-cards'
+            ).forEach(el => el.remove());
+
             document.querySelectorAll('.m-cards-replaced-table').forEach(el => el.classList.remove('m-cards-replaced-table'));
             document.querySelectorAll('.m-toolbar-enhanced').forEach(el => el.classList.remove('m-toolbar-enhanced'));
             document.querySelectorAll('.m-kpi-scroll-grid').forEach(el => el.classList.remove('m-kpi-scroll-grid'));
-            document.querySelectorAll('.m-card-quick-btn').forEach(el => el.remove());
 
             const menuBtn = document.getElementById('mbn-menu-btn');
             if (menuBtn) menuBtn.classList.remove('active-drawer-route');
         },
 
         // ====================================================================
-        // SYNC HEADER, BOTTOM NAV, FAB & POST-IT
+        // SYNC HEADER, BOTTOM NAV, FAB
         // ====================================================================
         syncAll() {
             if (!this.isEnabled() || !this.isMobileViewport()) return;
             this._ensureShellElements();
 
             const pageId = (typeof app !== 'undefined' && app.state?.currentPage) ? app.state.currentPage : 'dashboard';
+            document.body.classList.toggle('m-page-dashboard', pageId === 'dashboard');
+            document.body.classList.toggle('m-page-soci', pageId === 'soci');
+            document.body.classList.toggle('m-page-ricevute', pageId === 'ricevute');
+
             this.syncHeader(pageId);
             this.syncBottomNav(pageId);
             this.syncFab(pageId);
-            this._syncPostitIndicator();
             this.enhanceCurrentPage();
         },
 
         syncHeader(pageId) {
-            const meta = PAGE_META[pageId] || { title: 'Gestionale ASD' };
+            const meta = PAGE_META[pageId] || { title: 'Gestionale ASD', headerMode: 'offline' };
             const titleEl = document.getElementById('mobile-topbar-page-title');
             if (titleEl) titleEl.textContent = meta.title;
+
+            const slot = document.getElementById('m-topbar-right-slot');
+            if (!slot) return;
+
+            if (meta.headerMode === 'filtra') {
+                slot.innerHTML = `
+                    <button type="button" class="m-topbar-filtra-btn" id="m-topbar-filtra-btn" aria-label="Apri filtri avanzati">
+                        <span>Filtra</span>
+                        <span class="m-filter-count-pill" id="m-topbar-filter-count" style="display:none;">0</span>
+                    </button>
+                `;
+                document.getElementById('m-topbar-filtra-btn').addEventListener('click', () => {
+                    if (this._activeFilterCfg) {
+                        this.openFilterSheet(this._activeFilterCfg, this._activeFilterBar);
+                    }
+                });
+            } else {
+                const cs = typeof app !== 'undefined' ? app.cloudSync : null;
+                const isOnline = !!(cs && cs.syncEnabled && cs.accessToken);
+                const hasDirty = !!(cs && typeof cs.hasUnsyncedLocalChanges === 'function' && cs.hasUnsyncedLocalChanges());
+                const label = isOnline ? 'CLOUD OK' : 'OFFLINE OK';
+                slot.innerHTML = `
+                    <button type="button" class="m-offline-badge ${isOnline ? 'is-cloud' : ''} ${hasDirty ? 'has-dirty' : ''}" id="m-topbar-offline-btn" title="Stato salvataggio offline / sincronizzazione cloud">
+                        ${label}
+                    </button>
+                `;
+                document.getElementById('m-topbar-offline-btn').addEventListener('click', () => {
+                    if (app?.cloudSync) {
+                        if (isOnline && typeof app.cloudSync.syncNow === 'function') {
+                            app.cloudSync.syncNow();
+                        } else if (typeof app.cloudSync.toggleOnlineOffline === 'function') {
+                            app.cloudSync.toggleOnlineOffline();
+                        }
+                    }
+                });
+            }
         },
 
         syncBottomNav(pageId) {
             const meta = PAGE_META[pageId];
+            document.querySelectorAll('#mobile-bottom-nav .mbn-item[data-page]').forEach(btn => {
+                const target = btn.dataset.page;
+                const isActive = (target === pageId) || (target === 'ricevute' && pageId === 'primanota');
+                btn.classList.toggle('active', isActive);
+            });
             const menuBtn = document.getElementById('mbn-menu-btn');
             if (menuBtn) {
                 menuBtn.classList.toggle('active-drawer-route', !!(meta && meta.drawer));
@@ -460,13 +553,13 @@
 
         syncFab(pageId) {
             const fab = document.getElementById('mobile-fab');
-            const fabLabel = document.getElementById('mobile-fab-label');
             const meta = PAGE_META[pageId];
             if (!fab) return;
 
             if (meta && meta.fab) {
                 document.body.classList.add('has-mobile-fab');
-                if (fabLabel) fabLabel.textContent = meta.fab.label;
+                fab.setAttribute('aria-label', meta.fab.label || 'Azione rapida');
+                fab.setAttribute('title', meta.fab.label || 'Azione rapida');
                 fab.style.display = 'flex';
                 this._syncFabVisibility();
             } else {
@@ -495,25 +588,8 @@
             }
         },
 
-        _syncPostitIndicator() {
-            const dot = document.getElementById('m-topbar-postit-dot');
-            if (!dot || typeof app === 'undefined') return;
-            const activeCount = (app.state?.postit || []).filter(p => !p.nascosto && !p.fatto).length;
-            dot.style.display = activeCount > 0 ? 'block' : 'none';
-        },
-
-        _focusSearchOrQuickSheet() {
-            const input = document.querySelector('.m-search-input');
-            if (input) {
-                input.focus();
-                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return;
-            }
-            this.openQuickActionSheet();
-        },
-
         // ====================================================================
-        // MAIN OBSERVER & ENHANCER ROUTER
+        // MAIN OBSERVER & ROUTER
         // ====================================================================
         _setupMainObserver() {
             const main = document.getElementById('main-content');
@@ -535,62 +611,39 @@
             try {
                 const pageId = app.state?.currentPage || 'dashboard';
                 document.body.classList.remove('has-filter-bar');
+                this._activeFilterCfg = null;
+                this._activeFilterBar = null;
 
                 if (pageId === 'dashboard') {
-                    this._enhanceDashboard();
+                    this._renderDashboardV3();
                 } else if (pageId === 'soci') {
-                    this._enhanceFilterBar({
-                        searchId: 'socio-search',
-                        placeholder: 'Cerca socio o codice fiscale...',
-                        selectId: 'socio-filter-status',
-                        chips: [
-                            { value: 'ANNO_CORRENTE', label: 'Anno Corrente' },
-                            { value: 'ALL', label: 'Tutti' },
-                            { value: 'ATTIVO', label: 'Attivi', cls: 'chip-success' },
-                            { value: 'MOROSO', label: 'Morosi', cls: 'chip-danger' },
-                            { value: 'QUOTA_SCADUTA', label: 'Scadute', cls: 'chip-warning' },
-                            { value: 'CESSATO', label: 'Cessati' }
-                        ],
-                        extraControls: [
-                            { type: 'select', id: 'socio-filter-status', label: 'Stato Soci' },
-                            { type: 'button', label: '📊 Esporta Excel Selezione', onclick: () => app.exportSociFiltratiExcel() }
-                        ]
-                    });
-                    this._enhanceSociCardsQuickActions();
+                    this._enhanceSociFilterBar();
+                    // Assicura render card v3 anche su primo caricamento
+                    if (!document.querySelector('#soci-cards-container .m-card-v3, #soci-cards-container .sc-empty')) {
+                        app.filterSoci();
+                    }
                 } else if (pageId === 'ricevute') {
-                    this._enhanceFilterBar({
-                        searchId: 'receipt-search',
-                        placeholder: 'Cerca socio o N. ricevuta...',
-                        selectId: 'receipt-filter-registro',
-                        chips: [
-                            { value: 'all', label: 'Tutte' },
-                            { value: 'digitale', label: '💻 Digitale' },
-                            { value: 'cartaceo', label: '📋 Cartaceo', cls: 'chip-warning' }
-                        ],
-                        extraControls: [
-                            { type: 'select', id: 'receipt-filter-anno', label: 'Stagione Sportiva' },
-                            { type: 'select', id: 'receipt-filter-registro', label: 'Registro' },
-                            { type: 'dateRange', startId: 'receipt-date-start', endId: 'receipt-date-end', clearFn: () => app.clearRicevuteDateFilter() },
-                            { type: 'button', label: '📊 Esporta Excel', onclick: () => app.exportRicevuteExcel() }
-                        ]
-                    });
-                    this._enhanceRicevuteCardsQuickActions();
+                    this._enhanceRicevuteHeaderAndFilterBar();
+                    if (!document.querySelector('#ricevute-cards-container .m-card-v3, #ricevute-cards-container .sc-empty')) {
+                        app.filterRicevute();
+                    }
                 } else if (pageId === 'primanota') {
                     this._enhanceFilterBar({
                         searchId: 'pn-search',
                         placeholder: 'Cerca causale o categoria...',
                         selectId: 'pn-tipo',
                         chips: [
-                            { value: 'all', label: 'Tutti' },
-                            { value: 'Entrata', label: 'Entrate', cls: 'chip-success' },
-                            { value: 'Uscita', label: 'Uscite', cls: 'chip-danger' },
-                            { value: 'Giroconto', label: 'Giroconti' }
+                            { value: 'all', label: 'TUTTI' },
+                            { value: 'Entrata', label: 'ENTRATE', cls: 'chip-success' },
+                            { value: 'Uscita', label: 'USCITE', cls: 'chip-danger' },
+                            { value: 'Giroconto', label: 'GIROCONTI' }
                         ],
                         extraControls: [
+                            { type: 'button', label: '🧾 Vai a Cassa & Ricevute', onclick: () => mobileBottomNav.navigate('ricevute') },
                             { type: 'select', id: 'pn-year', label: 'Anno Sportivo' },
                             { type: 'select', id: 'pn-quarter', label: 'Trimestre' },
                             { type: 'select', id: 'pn-tipo', label: 'Tipo Movimento' },
-                            { type: 'input', id: 'pn-search-importo', label: 'Filtra Importo Exact (€)' },
+                            { type: 'input', id: 'pn-search-importo', label: 'Filtra Importo Esatto (€)' },
                             { type: 'checkbox', id: 'pn-hide-riconciliazione', label: 'Nascondi Riporti & Rettifiche' },
                             { type: 'button', label: '💰 Saldi Iniziali', onclick: () => app.openSaldoInizialeModal() },
                             { type: 'button', label: '🔒 Chiusura Esercizio', onclick: () => app.chiudiEsercizio() },
@@ -622,11 +675,11 @@
                         placeholder: 'Cerca richiedente o spesa...',
                         selectId: 'rimborsi-filter-stato',
                         chips: [
-                            { value: 'all', label: 'Tutti' },
-                            { value: 'da_pagare', label: 'Da Pagare', cls: 'chip-warning' },
-                            { value: 'pagato', label: 'Pagati', cls: 'chip-success' },
-                            { value: 'bozza', label: 'Bozze', cls: 'chip-danger' },
-                            { value: 'annullato', label: 'Annullati' }
+                            { value: 'all', label: 'TUTTI' },
+                            { value: 'da_pagare', label: 'DA PAGARE', cls: 'chip-warning' },
+                            { value: 'pagato', label: 'PAGATI', cls: 'chip-success' },
+                            { value: 'bozza', label: 'BOZZE', cls: 'chip-danger' },
+                            { value: 'annullato', label: 'ANNULLATI' }
                         ],
                         extraControls: [
                             { type: 'select', id: 'rimborsi-filter-anno', label: 'Stagione Sportiva' },
@@ -650,166 +703,177 @@
         },
 
         // ====================================================================
-        // FASE 4: DASHBOARD "WOW STYLE"
+        // HOME / DASHBOARD v3 (Mockup 3: Saldo Totale, Alert Rosso, Griglia 2x2)
         // ====================================================================
-        _enhanceDashboard() {
+        _renderDashboardV3() {
             const pageContent = document.querySelector('#main-content .page-content');
-            const statsRow = document.querySelector('#main-content .stats-row');
-            if (!pageContent || !statsRow) return;
+            if (!pageContent) return;
 
-            if (!document.getElementById('m-dashboard-hero')) {
-                const soci = app.state?.soci || [];
-                const active = soci.filter(s => typeof app.isActiveMember === 'function' ? app.isActiveMember(s) : true);
-                const now = new Date();
-                now.setHours(0, 0, 0, 0);
-
-                let inRegola = 0;
-                active.forEach(s => {
-                    const qOk = !s.quota_scadenza || new Date(s.quota_scadenza) >= now;
-                    const cOk = !s.certificato_scadenza || new Date(s.certificato_scadenza) >= now;
-                    if (qOk && cOk) inRegola++;
-                });
-                const pct = active.length > 0 ? Math.round((inRegola / active.length) * 100) : 100;
-                const yStart = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
-                const seasonLabel = `Stagione ${yStart}/${String(yStart + 1).slice(-2)}`;
-                const asdName = (app.state?.settings?.asdName || 'Gestionale ASD').trim();
-
-                const hero = document.createElement('div');
-                hero.id = 'm-dashboard-hero';
-                hero.className = 'm-hero-card';
-                hero.innerHTML = `
-                    <div class="m-hero-top">
-                        <div class="m-hero-title">${esc(asdName)}</div>
-                        <span class="m-hero-season">${seasonLabel}</span>
-                    </div>
-                    <div class="m-health-meta">
-                        <span>Regolarità Soci (Quote + Certificati)</span>
-                        <strong style="color:${pct >= 80 ? '#34d399' : (pct >= 50 ? '#fbbf24' : '#f87171')};">${pct}% (${inRegola}/${active.length})</strong>
-                    </div>
-                    <div class="m-health-bar">
-                        <div class="m-health-fill" style="width:${pct}%;"></div>
-                    </div>
-                    <div id="m-sync-strip" class="m-sync-strip"></div>
-                `;
-
-                const qaGrid = document.createElement('div');
-                qaGrid.id = 'm-dashboard-qa';
-                qaGrid.className = 'm-quick-actions-grid';
-                qaGrid.innerHTML = `
-                    <button type="button" class="m-qa-tile" onclick="app.openAddSocioModal()">
-                        <span class="m-qa-icon" style="background:rgba(59,130,246,0.18); color:#60a5fa;">👤+</span>
-                        <span>Socio</span>
-                    </button>
-                    <button type="button" class="m-qa-tile" onclick="app.openAddRicevutaModal()">
-                        <span class="m-qa-icon" style="background:rgba(16,185,129,0.18); color:#34d399;">🧾</span>
-                        <span>Ricevuta</span>
-                    </button>
-                    <button type="button" class="m-qa-tile" onclick="app.showPrimaNotaForm()">
-                        <span class="m-qa-icon" style="background:rgba(139,92,246,0.18); color:#a78bfa;">💶</span>
-                        <span>Cassa</span>
-                    </button>
-                    <button type="button" class="m-qa-tile" onclick="mobileBottomNav.navigate('sala-pesi')">
-                        <span class="m-qa-icon" style="background:rgba(245,158,11,0.18); color:#fbbf24;">📅</span>
-                        <span>Oggi</span>
-                    </button>
-                `;
-
-                // Nascondi header verboso in dashboard visto che il hero + topbar fanno già tutto
-                const pageHeader = pageContent.querySelector('.page-header');
-                if (pageHeader) pageHeader.style.display = 'none';
-
-                statsRow.parentNode.insertBefore(hero, statsRow);
-                statsRow.parentNode.insertBefore(qaGrid, statsRow);
+            let saldi = { cassaReale: 0, bancaDigitale: 0, totale: 0 };
+            if (typeof app.calculateSaldiPrimaNota === 'function') {
+                try { saldi = app.calculateSaldiPrimaNota(); } catch (e) {}
             }
-            this.syncSyncStrip();
+
+            const certAlerts = typeof app.getCertificateAlerts === 'function' ? app.getCertificateAlerts().length : 0;
+            const activeSoci = (app.state?.soci || []).filter(s => typeof app.isActiveMember === 'function' ? app.isActiveMember(s) : true).length;
+
+            const now = new Date();
+            const monthlyIncome = (app.state?.ricevute || [])
+                .filter(r => {
+                    const d = new Date(r.data);
+                    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && r.socio_id !== 0 && !r.annullata;
+                })
+                .reduce((sum, r) => sum + (parseFloat(r.importo) || 0), 0);
+
+            const bozzeCount = (app.state?.ricevute || []).filter(r => r.tipo !== 'Compenso Sportivo' && r.stato === 'bozza' && !r.annullata).length;
+
+            let root = document.getElementById('m-home-v3');
+            if (!root) {
+                root = document.createElement('div');
+                root.id = 'm-home-v3';
+                root.className = 'm-home-v3';
+                pageContent.insertBefore(root, pageContent.firstChild);
+            }
+
+            const certText = certAlerts > 0
+                ? `${certAlerts} ${certAlerts === 1 ? 'Certificato in scadenza' : 'Certificati in scadenza'}`
+                : 'Tutti i certificati in regola';
+
+            root.innerHTML = `
+                <section class="m-balance-hero" aria-label="Saldo finanziario">
+                    <div class="m-balance-label">SALDO TOTALE</div>
+                    <div class="m-balance-total ${saldi.totale < 0 ? 'is-negative' : ''}">€ ${fmtEuro(saldi.totale)}</div>
+                    <div class="m-balance-subgrid">
+                        <button type="button" class="m-balance-subbox" onclick="MobileUX.openPrimaNotaFiltered('cassa')">
+                            <span class="m-balance-sublabel">Contanti</span>
+                            <span class="m-balance-subval">€ ${fmtEuroShort(saldi.cassaReale)}</span>
+                        </button>
+                        <button type="button" class="m-balance-subbox" onclick="MobileUX.openPrimaNotaFiltered('banca')">
+                            <span class="m-balance-sublabel">Banca / POS</span>
+                            <span class="m-balance-subval">€ ${fmtEuroShort(saldi.bancaDigitale)}</span>
+                        </button>
+                    </div>
+                </section>
+
+                <button type="button" class="m-cert-alert-banner ${certAlerts === 0 ? 'is-ok' : ''}" onclick="app.openCertAlertsModal()">
+                    ${certAlerts > 0 ? SVG.alertTriangle : SVG.checkCircle}
+                    <span>${esc(certText)}</span>
+                </button>
+
+                <section class="m-home-grid-2x2" aria-label="Azioni rapide">
+                    <button type="button" class="m-home-tile" onclick="app.openAddRicevutaModal()">
+                        <span class="m-home-tile-icon tone-blue">${SVG.receiptPlus}</span>
+                        <span>Nuova Ricevuta</span>
+                    </button>
+                    <button type="button" class="m-home-tile" onclick="app.openAddSocioModal()">
+                        <span class="m-home-tile-icon tone-green">${SVG.userPlus}</span>
+                        <span>Nuovo Socio</span>
+                    </button>
+                    <button type="button" class="m-home-tile" onclick="mobileBottomNav.navigate('verbali')">
+                        <span class="m-home-tile-icon tone-purple">${SVG.verbali}</span>
+                        <span>Verbali</span>
+                    </button>
+                    <button type="button" class="m-home-tile" onclick="mobileBottomNav.navigate('acquisizione-scansioni')">
+                        <span class="m-home-tile-icon tone-slate">${SVG.qr}</span>
+                        <span>Scansione QR</span>
+                    </button>
+                </section>
+
+                <section class="m-home-mini-strip" aria-label="Riepilogo rapido">
+                    <button type="button" class="m-home-mini-card" onclick="mobileBottomNav.navigate('soci')">
+                        <span class="m-home-mini-val">${activeSoci}</span>
+                        <span class="m-home-mini-lbl">Soci Attivi</span>
+                    </button>
+                    <button type="button" class="m-home-mini-card" onclick="mobileBottomNav.navigate('ricevute')">
+                        <span class="m-home-mini-val" style="color:var(--m-green);">€ ${fmtEuroShort(monthlyIncome)}</span>
+                        <span class="m-home-mini-lbl">Incassi Mese</span>
+                    </button>
+                    <button type="button" class="m-home-mini-card" onclick="MobileUX.openRicevuteBozze()">
+                        <span class="m-home-mini-val" style="color:${bozzeCount > 0 ? 'var(--m-orange)' : 'var(--m-ink)'};">${bozzeCount}</span>
+                        <span class="m-home-mini-lbl">Bozze Aperte</span>
+                    </button>
+                </section>
+            `;
         },
 
-        syncSyncStrip() {
-            const strip = document.getElementById('m-sync-strip');
-            if (!strip || typeof app === 'undefined' || !app.cloudSync) return;
-
-            const cs = app.cloudSync;
-            const isOnline = !!(cs.syncEnabled && cs.accessToken);
-            const hasDirty = typeof cs.hasUnsyncedLocalChanges === 'function' ? cs.hasUnsyncedLocalChanges() : false;
-            const lastCloudStr = localStorage.getItem('asd_last_cloud_sync_at');
-            const lastLocalStr = (app.state && app.state.last_saved_at) || localStorage.getItem('asd_last_local_save');
-
-            const fmtTime = (iso) => {
-                if (!iso) return 'mai';
-                const d = new Date(iso);
-                if (isNaN(d.getTime())) return 'n/d';
-                return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) + ' ' +
-                       d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-            };
-
-            if (isOnline) {
-                strip.className = 'm-sync-strip is-online';
-                strip.innerHTML = `
-                    <span class="m-sync-text">☁️ Cloud attivo · Sync: <strong>${lastCloudStr ? fmtTime(lastCloudStr) : 'ora'}</strong></span>
-                    <button type="button" class="m-sync-btn online" onclick="app.cloudSync.syncNow()">🔄 Aggiorna</button>
-                `;
-            } else {
-                const subLabel = lastCloudStr
-                    ? `Ultimo sync: ${fmtTime(lastCloudStr)}`
-                    : (lastLocalStr ? `Dati locali del ${fmtTime(lastLocalStr)}` : 'Solo memoria locale');
-                strip.className = 'm-sync-strip is-offline';
-                strip.innerHTML = `
-                    <span class="m-sync-text">${hasDirty ? '⚠️' : '🔒'} <strong>Offline</strong> · ${subLabel}</span>
-                    <button type="button" class="m-sync-btn" onclick="app.cloudSync.toggleOnlineOffline()">🔄 Sincronizza</button>
-                `;
+        openPrimaNotaFiltered(metodo) {
+            if (typeof app !== 'undefined') {
+                app.pnMetodoFilter = metodo || 'all';
+            }
+            if (typeof mobileBottomNav !== 'undefined') {
+                mobileBottomNav.navigate('primanota');
+            } else if (typeof app !== 'undefined') {
+                app.showPage('primanota');
             }
         },
 
+        openRicevuteBozze() {
+            this._mobileRicevuteStato = 'bozza';
+            if (typeof mobileBottomNav !== 'undefined') {
+                mobileBottomNav.navigate('ricevute');
+            } else if (typeof app !== 'undefined') {
+                app.showPage('ricevute');
+            }
+            setTimeout(() => {
+                this._mobileRicevuteStato = 'bozza';
+                const bar = document.querySelector('#main-content .m-filter-bar');
+                if (bar) {
+                    bar.querySelectorAll('.m-chip[data-stato]').forEach(c => {
+                        c.classList.toggle('active', c.dataset.stato === 'bozza');
+                    });
+                }
+                if (typeof app !== 'undefined' && typeof app.filterRicevute === 'function') {
+                    app.filterRicevute();
+                }
+            }, 30);
+        },
+
         // ====================================================================
-        // FASE 2: FILTER BAR COMPATTA + CHIPS + BOTTOM SHEET FILTRI
+        // SOCI: FILTER BAR + CARD RENDERER v3 (Mockup 1)
         // ====================================================================
-        _enhanceFilterBar(cfg) {
+        _enhanceSociFilterBar() {
             const memberCard = document.querySelector('#main-content .member-card');
             if (!memberCard) return;
 
             document.body.classList.add('has-filter-bar');
             memberCard.classList.add('m-toolbar-enhanced');
 
-            const existing = memberCard.querySelector('.m-filter-bar');
-            const origSearch = document.getElementById(cfg.searchId);
-            const origSelect = cfg.selectId ? document.getElementById(cfg.selectId) : null;
+            const origSearch = document.getElementById('socio-search');
+            const origSelect = document.getElementById('socio-filter-status');
 
-            // Costruisci chips dinamiche se richiesto da select
-            let chips = cfg.chips || [];
-            if (cfg.chipsFromSelect && origSelect) {
-                chips = Array.from(origSelect.options).slice(0, 8).map(opt => ({
-                    value: opt.value,
-                    label: opt.text.replace(/^[^\w\s]+\s*/, '').trim() || opt.text
-                }));
-            }
+            const cfg = {
+                searchId: 'socio-search',
+                selectId: 'socio-filter-status',
+                extraControls: [
+                    { type: 'select', id: 'socio-filter-status', label: 'Stato Soci (Completo)' },
+                    { type: 'button', label: '📊 Esporta Excel Selezione', onclick: () => app.exportSociFiltratiExcel() }
+                ]
+            };
 
-            if (!existing) {
-                const bar = document.createElement('div');
+            let bar = memberCard.querySelector('.m-filter-bar');
+            if (!bar) {
+                bar = document.createElement('div');
                 bar.className = 'm-filter-bar';
                 bar.innerHTML = `
                     <div class="m-filter-search-row">
                         <div class="m-search-wrap">
                             ${SVG.search}
-                            <input type="search" class="m-search-input" placeholder="${esc(cfg.placeholder)}" value="${esc(origSearch ? origSearch.value : '')}">
-                            <button type="button" class="m-search-clear ${origSearch && origSearch.value ? 'visible' : ''}" aria-label="Pulisci">✕</button>
+                            <input type="search" class="m-search-input" placeholder="Cerca socio o codice fiscale..." value="${esc(origSearch ? origSearch.value : '')}" aria-label="Cerca socio">
+                            <button type="button" class="m-search-clear ${origSearch && origSearch.value ? 'visible' : ''}" aria-label="Pulisci ricerca">✕</button>
                         </div>
-                        <button type="button" class="m-filter-trigger-btn">
-                            ${SVG.filter}
-                            <span>Filtri</span>
-                            <span class="m-filter-count-pill" style="display:none;">0</span>
-                        </button>
                     </div>
-                    ${chips.length > 0 ? `
-                        <div class="m-chips-row">
-                            ${chips.map(c => `<button type="button" class="m-chip ${c.cls || ''}" data-val="${esc(c.value)}">${esc(c.label)}</button>`).join('')}
-                        </div>
-                    ` : ''}
+                    <div class="m-chips-row" role="tablist" aria-label="Filtri rapidi soci">
+                        <button type="button" class="m-chip" data-chip="ANNO_CORRENTE">TUTTI</button>
+                        <button type="button" class="m-chip chip-success" data-chip="ATTIVO">ATTIVI</button>
+                        <button type="button" class="m-chip chip-danger" data-chip="QUOTA_SCADUTA">SCADUTI</button>
+                        <button type="button" class="m-chip chip-warning" data-chip="RINNOVI">RINNOVI</button>
+                        <button type="button" class="m-chip" data-chip="ALL">ARCHIVIO</button>
+                    </div>
                 `;
                 memberCard.insertBefore(bar, memberCard.firstChild);
 
                 const mSearch = bar.querySelector('.m-search-input');
                 const mClear = bar.querySelector('.m-search-clear');
-                const mTrigger = bar.querySelector('.m-filter-trigger-btn');
 
                 mSearch.addEventListener('input', () => {
                     mClear.classList.toggle('visible', mSearch.value.length > 0);
@@ -829,34 +893,592 @@
                     mSearch.focus();
                 });
 
-                bar.querySelectorAll('.m-chip').forEach(chip => {
+                bar.querySelectorAll('.m-chip[data-chip]').forEach(chip => {
+                    chip.addEventListener('click', () => {
+                        const mode = chip.dataset.chip;
+                        this._mobileSociChip = mode;
+                        if (origSelect) {
+                            origSelect.value = (mode === 'RINNOVI') ? 'ANNO_CORRENTE' : mode;
+                            origSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                        this._syncSociChips(bar);
+                        this._updateFilterCountBadge(cfg);
+                    });
+                });
+            }
+
+            this._activeFilterCfg = cfg;
+            this._activeFilterBar = bar;
+            this._syncSociChips(bar);
+            this._updateFilterCountBadge(cfg);
+        },
+
+        _syncSociChips(bar) {
+            if (!bar) return;
+            const origSelect = document.getElementById('socio-filter-status');
+            const activeChip = this._mobileSociChip === 'RINNOVI'
+                ? 'RINNOVI'
+                : (origSelect ? origSelect.value : 'ANNO_CORRENTE');
+
+            bar.querySelectorAll('.m-chip[data-chip]').forEach(ch => {
+                ch.classList.toggle('active', ch.dataset.chip === activeChip);
+            });
+        },
+
+        _renderSociCardsV3(soci, filtered, visibleLimit) {
+            const container = document.getElementById('soci-cards-container');
+            if (!container) return;
+
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+
+            // Se filtro mobile "RINNOVI": isola soci con quota o certificato scaduti o in scadenza entro 30gg
+            let list = soci;
+            let totalFiltered = filtered;
+            if (this._mobileSociChip === 'RINNOVI') {
+                totalFiltered = (filtered || []).filter(s => {
+                    if (s.stato === 'CESSATO') return false;
+                    const qd = parseLocalDate(s.quota_scadenza);
+                    const cd = parseLocalDate(s.certificato_scadenza);
+                    const qSoon = qd && Math.ceil((qd - now) / 86400000) <= 30;
+                    const cSoon = cd && Math.ceil((cd - now) / 86400000) <= 30;
+                    return !!(qSoon || cSoon);
+                });
+                list = totalFiltered.slice(0, visibleLimit || 200);
+            }
+
+            if (!list || list.length === 0) {
+                const search = (document.getElementById('socio-search')?.value || '').trim();
+                const status = document.getElementById('socio-filter-status')?.value || 'ANNO_CORRENTE';
+                if (search && status === 'ANNO_CORRENTE') {
+                    container.innerHTML = `
+                        <div class="sc-empty">
+                            <div style="margin-bottom:12px;">Nessun socio trovato per <strong>"${esc(search)}"</strong></div>
+                            <button type="button" class="sc-load-more" onclick="MobileUX._mobileSociChip='ALL'; document.getElementById('socio-filter-status').value='ALL'; app.state.sociVisibleCount=50; app.filterSoci();">
+                                Cerca in tutto l'archivio (${(app.state?.soci || []).length} soci)
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `<div class="sc-empty">Nessun socio trovato con i filtri attuali.</div>`;
+                }
+                return;
+            }
+
+            const html = list.map(s => {
+                const qScad = parseLocalDate(s.quota_scadenza);
+                const cScad = parseLocalDate(s.certificato_scadenza);
+                const tessScadStr = typeof app.getTesseramentoScadenza === 'function' ? app.getTesseramentoScadenza(s) : '';
+                const isTessActive = typeof app.isTesseramentoAttivo === 'function' ? app.isTesseramentoAttivo(s) : true;
+                const displayStato = typeof app.getSocioDisplayStato === 'function' ? app.getSocioDisplayStato(s) : (s.stato || 'ATTIVO');
+
+                const hasExpiredQ = !!(qScad && qScad < now);
+                const hasExpiredT = !!(tessScadStr && !isTessActive);
+                const isExpired = (displayStato === 'MOROSO' || displayStato === 'NON ATTIVO' || hasExpiredQ || hasExpiredT) && displayStato !== 'CESSATO';
+
+                let isWarning = false;
+                if (!isExpired && displayStato !== 'CESSATO' && qScad) {
+                    const diffQ = Math.ceil((qScad - now) / 86400000);
+                    if (diffQ >= 0 && diffQ <= 5) isWarning = true;
+                }
+
+                // Giant Status Pill (Mockup 1: ATTIVO verde / SCADUTA rosso)
+                let statusCls = 'st-attivo';
+                let statusText = 'ATTIVO';
+                if (displayStato === 'CESSATO') {
+                    statusCls = 'st-neutral';
+                    statusText = 'CESSATO';
+                } else if (isExpired) {
+                    statusCls = 'st-scaduta';
+                    statusText = 'SCADUTA';
+                } else if (isWarning) {
+                    statusCls = 'st-warning';
+                    statusText = 'IN SCADENZA';
+                }
+
+                // Certificato medico indicator
+                let certCls = '';
+                let certLabel = 'CERT';
+                let certVal = 'N/D';
+                if (cScad) {
+                    const diffC = Math.ceil((cScad - now) / 86400000);
+                    certVal = fmtShortDate(s.certificato_scadenza);
+                    if (diffC < 0) {
+                        certCls = 'cert-expired';
+                        certLabel = 'CERT SCADUTO';
+                    } else if (diffC <= 30) {
+                        certCls = 'cert-warn';
+                        certLabel = 'CERT IN SCAD.';
+                    } else {
+                        certCls = 'cert-ok';
+                    }
+                } else {
+                    certCls = 'cert-warn';
+                }
+
+                const fullName = `${s.nome || ''} ${s.cognome || ''}`.trim() || 'Socio';
+                const tel = (s.tel || s.telefono || s.cellulare || '').toString().trim();
+                const telHref = tel ? `tel:${tel.replace(/\s+/g, '')}` : '#';
+                const eta = (typeof app.calcolaEta === 'function' && s.data_nascita) ? app.calcolaEta(s.data_nascita) : null;
+                const isMinore = eta !== null && eta < 18;
+                const showLib = eta === null || isMinore;
+                const cardId = `sc-${s.id}`;
+
+                return `
+                    <article class="m-card-v3 ${isExpired ? 'is-expired' : ''}" id="${cardId}">
+                        <div class="m-card-head" onclick="app._toggleSocioCard('${cardId}')">
+                            <div class="m-card-head-left">
+                                <div class="m-card-kicker">
+                                    <span>Socio</span>
+                                    ${isMinore ? '<span style="background:#EFF6FF;color:#2563EB;padding:1px 6px;border-radius:6px;font-weight:800;font-size:0.68rem;">U18</span>' : ''}
+                                    ${s.note ? '<span title="Note presenti">📝</span>' : ''}
+                                    ${qScad ? `<span>· Quota ${fmtShortDate(s.quota_scadenza)}</span>` : ''}
+                                </div>
+                                <div class="m-card-title">${esc(fullName)}</div>
+                            </div>
+                            <span class="m-status-pill ${statusCls}">${statusText}</span>
+                        </div>
+
+                        <div class="m-socio-mid-row ${isExpired && tel ? 'has-urgent' : ''}">
+                            <a class="m-icon-circle-btn btn-call ${!tel ? 'is-disabled' : ''}" href="${esc(telHref)}" aria-label="Chiama ${esc(fullName)}" title="${tel ? 'Chiama ' + esc(tel) : 'Nessun telefono'}">
+                                ${SVG.phone}
+                            </a>
+                            <button type="button" class="m-icon-circle-btn btn-wa ${!tel ? 'is-disabled' : ''}" onclick="app.openContactSocioModal(${s.id})" aria-label="WhatsApp ${esc(fullName)}" title="Messaggio WhatsApp / Contatta">
+                                ${SVG.whatsapp}
+                            </button>
+                            ${isExpired && tel ? `
+                                <button type="button" class="m-cert-box ${certCls}" onclick="app.openEditSocioModal(${s.id})" title="Scadenza certificato medico">
+                                    ${SVG.cert}
+                                    <span class="m-cert-text">
+                                        <span class="m-cert-lbl">${certLabel}</span>
+                                        <span class="m-cert-date">${esc(certVal)}</span>
+                                    </span>
+                                </button>
+                                <button type="button" class="m-contact-urgent-btn" onclick="app.openContactSocioModal(${s.id})">CONTATTA</button>
+                            ` : `
+                                <button type="button" class="m-cert-box ${certCls}" onclick="app.openEditSocioModal(${s.id})" title="Scadenza certificato medico">
+                                    ${SVG.cert}
+                                    <span class="m-cert-text">
+                                        <span class="m-cert-lbl">${certLabel}</span>
+                                        <span class="m-cert-date">${esc(certVal)}</span>
+                                    </span>
+                                </button>
+                            `}
+                        </div>
+
+                        <div class="m-card-actions-2">
+                            <button type="button" class="m-btn-touch btn-green" onclick="app.openAddRicevutaModal(null, null, null, ${s.id})">
+                                RINNOVA QUOTA
+                            </button>
+                            <button type="button" class="m-btn-touch btn-soft" onclick="MobileUX.openSchedaFitnessForSocio(${s.id})">
+                                SCHEDA FITNESS
+                            </button>
+                        </div>
+
+                        <div class="m-card-extra">
+                            ${s.cf ? `<div class="m-extra-row"><span>Codice Fiscale</span><strong style="font-family:monospace;">${esc(s.cf)}</strong></div>` : ''}
+                            ${tel ? `<div class="m-extra-row"><span>Telefono</span><strong>${esc(tel)}</strong></div>` : ''}
+                            ${s.email ? `<div class="m-extra-row"><span>Email</span><strong>${esc(s.email)}</strong></div>` : ''}
+                            ${s.residenza ? `<div class="m-extra-row"><span>Residenza</span><strong>${esc(s.residenza)}</strong></div>` : ''}
+                            <div class="m-extra-row"><span>Tesseramento</span><strong>${isTessActive ? 'Attivo' : (tessScadStr ? 'Scaduto' : 'Non attivo')}${s.tesseramento_data ? ' · ' + fmtShortDate(s.tesseramento_data) : ''}</strong></div>
+                            ${s.note ? `<div class="m-extra-row"><span>Note</span><strong style="font-style:italic;">${esc(s.note)}</strong></div>` : ''}
+                            <div class="m-extra-actions">
+                                <button type="button" class="m-extra-chip" onclick="app.openEditSocioModal(${s.id})">✏️ Modifica</button>
+                                <button type="button" class="m-extra-chip" onclick="app.openQuickNoteModal(${s.id})">📝 Nota</button>
+                                ${showLib ? `<button type="button" class="m-extra-chip" onclick="app.gestisciLiberatoria(${s.id})">📑 Liberatoria</button>` : ''}
+                                <button type="button" class="m-extra-chip danger" onclick="app.deleteSocio(${s.id})">🗑️ Elimina</button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            container.innerHTML = html;
+
+            if (totalFiltered && totalFiltered.length > (visibleLimit || list.length)) {
+                container.innerHTML += `
+                    <button type="button" class="sc-load-more" onclick="app.state.sociVisibleCount+=50; app.filterSoci();">
+                        Carica altri soci (${list.length} di ${totalFiltered.length})
+                    </button>
+                `;
+            }
+        },
+
+        openSchedaFitnessForSocio(socioId) {
+            try {
+                localStorage.setItem('asd_selected_athlete_id', String(socioId));
+            } catch (e) {}
+            const socio = (app.state?.soci || []).find(s => Number(s.id) === Number(socioId));
+            if (typeof mobileBottomNav !== 'undefined') {
+                mobileBottomNav.navigate('schede-atleti');
+            } else if (typeof app !== 'undefined') {
+                app.showPage('schede-atleti');
+            }
+            if (socio && typeof app?.toast === 'function') {
+                app.toast(`Schede Fitness — ${socio.nome || ''} ${socio.cognome || ''}`.trim(), 'info');
+            }
+        },
+
+        // ====================================================================
+        // CASSA & RICEVUTE: PILLOLE CONTANTI/BANCA + FILTRI + CARD v3 (Mockup 2)
+        // ====================================================================
+        _enhanceRicevuteHeaderAndFilterBar() {
+            const memberCard = document.querySelector('#main-content .member-card');
+            if (!memberCard) return;
+
+            document.body.classList.add('has-filter-bar');
+            memberCard.classList.add('m-toolbar-enhanced');
+
+            // 1. Pillole riepilogative Contanti & Banca in testa
+            let saldi = { cassaReale: 0, bancaDigitale: 0, totale: 0 };
+            if (typeof app.calculateSaldiPrimaNota === 'function') {
+                try { saldi = app.calculateSaldiPrimaNota(); } catch (e) {}
+            }
+
+            let pillsWrap = memberCard.querySelector('.m-cassa-pills');
+            if (!pillsWrap) {
+                pillsWrap = document.createElement('div');
+                pillsWrap.className = 'm-cassa-pills';
+                memberCard.insertBefore(pillsWrap, memberCard.firstChild);
+            }
+            pillsWrap.innerHTML = `
+                <button type="button" class="m-cassa-pill pill-contanti" onclick="MobileUX.openPrimaNotaFiltered('cassa')">
+                    <span>Contanti</span>
+                    <strong>€ ${fmtEuroShort(saldi.cassaReale)}</strong>
+                </button>
+                <button type="button" class="m-cassa-pill pill-banca" onclick="MobileUX.openPrimaNotaFiltered('banca')">
+                    <span>Banca</span>
+                    <strong>€ ${fmtEuroShort(saldi.bancaDigitale)}</strong>
+                </button>
+            `;
+
+            // 2. Barra ricerca + pillole TUTTE / BOZZE / EMESSE (+ ANNULLATE / PRIMA NOTA)
+            const origSearch = document.getElementById('receipt-search');
+            const cfg = {
+                searchId: 'receipt-search',
+                selectId: 'receipt-filter-registro',
+                extraControls: [
+                    { type: 'button', label: '💶 Apri Prima Nota & Movimenti', onclick: () => mobileBottomNav.navigate('primanota') },
+                    { type: 'select', id: 'receipt-filter-anno', label: 'Stagione Sportiva' },
+                    { type: 'select', id: 'receipt-filter-registro', label: 'Registro (Digitale / Cartaceo)' },
+                    { type: 'dateRange', startId: 'receipt-date-start', endId: 'receipt-date-end', clearFn: () => app.clearRicevuteDateFilter() },
+                    { type: 'button', label: '📊 Esporta Excel', onclick: () => app.exportRicevuteExcel() }
+                ]
+            };
+
+            let bar = memberCard.querySelector('.m-filter-bar');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.className = 'm-filter-bar';
+                bar.innerHTML = `
+                    <div class="m-filter-search-row">
+                        <div class="m-search-wrap">
+                            ${SVG.search}
+                            <input type="search" class="m-search-input" placeholder="Cerca socio o N. ricevuta..." value="${esc(origSearch ? origSearch.value : '')}" aria-label="Cerca ricevuta">
+                            <button type="button" class="m-search-clear ${origSearch && origSearch.value ? 'visible' : ''}" aria-label="Pulisci ricerca">✕</button>
+                        </div>
+                    </div>
+                    <div class="m-chips-row" role="tablist" aria-label="Stato ricevute">
+                        <button type="button" class="m-chip" data-stato="all">TUTTE</button>
+                        <button type="button" class="m-chip chip-warning" data-stato="bozza">BOZZE</button>
+                        <button type="button" class="m-chip chip-success" data-stato="emessa">EMESSE</button>
+                        <button type="button" class="m-chip chip-danger" data-stato="annullata">STORNATE</button>
+                        <button type="button" class="m-chip" data-nav="primanota">PRIMA NOTA →</button>
+                    </div>
+                `;
+                memberCard.insertBefore(bar, pillsWrap.nextSibling);
+
+                const mSearch = bar.querySelector('.m-search-input');
+                const mClear = bar.querySelector('.m-search-clear');
+
+                mSearch.addEventListener('input', () => {
+                    mClear.classList.toggle('visible', mSearch.value.length > 0);
+                    if (origSearch) {
+                        origSearch.value = mSearch.value;
+                        origSearch.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                });
+
+                mClear.addEventListener('click', () => {
+                    mSearch.value = '';
+                    mClear.classList.remove('visible');
+                    if (origSearch) {
+                        origSearch.value = '';
+                        origSearch.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    mSearch.focus();
+                });
+
+                bar.querySelectorAll('.m-chip[data-stato]').forEach(chip => {
+                    chip.addEventListener('click', () => {
+                        this._mobileRicevuteStato = chip.dataset.stato;
+                        this._syncRicevuteChips(bar);
+                        app.filterRicevute();
+                    });
+                });
+
+                const pnChip = bar.querySelector('.m-chip[data-nav="primanota"]');
+                if (pnChip) {
+                    pnChip.addEventListener('click', () => mobileBottomNav.navigate('primanota'));
+                }
+            }
+
+            this._activeFilterCfg = cfg;
+            this._activeFilterBar = bar;
+            this._syncRicevuteChips(bar);
+            this._updateFilterCountBadge(cfg);
+        },
+
+        _syncRicevuteChips(bar) {
+            if (!bar) return;
+            bar.querySelectorAll('.m-chip[data-stato]').forEach(ch => {
+                ch.classList.toggle('active', ch.dataset.stato === this._mobileRicevuteStato);
+            });
+        },
+
+        _renderRicevuteCardsV3(receipts) {
+            const container = document.getElementById('ricevute-cards-container');
+            if (!container) return;
+
+            // Aggiorna sempre anche le pillole saldi in testa (es. dopo storno/emissione)
+            const pillsWrap = document.querySelector('#main-content .m-cassa-pills');
+            if (pillsWrap && typeof app.calculateSaldiPrimaNota === 'function') {
+                try {
+                    const saldi = app.calculateSaldiPrimaNota();
+                    pillsWrap.innerHTML = `
+                        <button type="button" class="m-cassa-pill pill-contanti" onclick="MobileUX.openPrimaNotaFiltered('cassa')">
+                            <span>Contanti</span>
+                            <strong>€ ${fmtEuroShort(saldi.cassaReale)}</strong>
+                        </button>
+                        <button type="button" class="m-cassa-pill pill-banca" onclick="MobileUX.openPrimaNotaFiltered('banca')">
+                            <span>Banca</span>
+                            <strong>€ ${fmtEuroShort(saldi.bancaDigitale)}</strong>
+                        </button>
+                    `;
+                } catch (e) {}
+            }
+
+            let list = [...(receipts || [])];
+
+            // Applica filtro pillole stato mobile (TUTTE / BOZZE / EMESSE / STORNATE)
+            if (this._mobileRicevuteStato === 'bozza') {
+                list = list.filter(r => r.stato === 'bozza' && !r.annullata);
+            } else if (this._mobileRicevuteStato === 'emessa') {
+                list = list.filter(r => r.stato !== 'bozza' && !r.annullata);
+            } else if (this._mobileRicevuteStato === 'annullata') {
+                list = list.filter(r => !!r.annullata);
+            }
+
+            // Ordina più recenti / numero più alto in alto
+            list.sort((a, b) => {
+                const dA = new Date(a.data).getTime() || 0;
+                const dB = new Date(b.data).getTime() || 0;
+                if (dB !== dA) return dB - dA;
+                return (parseInt(b.numero, 10) || 0) - (parseInt(a.numero, 10) || 0);
+            });
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="sc-empty">Nessuna ricevuta trovata con i filtri attuali.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(r => {
+                const isCartacea = (r.cartacea === true || String(r.cartacea) === 'true');
+                const isBozza = r.stato === 'bozza';
+                const isAnnullata = Boolean(r.annullata);
+                const isSalvata = Boolean(r.salvata_in_cartella);
+                const isRateale = typeof app.isReceiptRateale === 'function' ? app.isReceiptRateale(r) : false;
+
+                const s = (app.state?.soci || []).find(x => x.id == r.socio_id || String(x.id) === String(r.socio_id));
+                const socioTel = (s ? (s.tel || s.telefono || s.cellulare) : r.tel) || '';
+                const socioEmail = (s ? s.email : r.email) || '';
+                const hasTel = Boolean(String(socioTel).trim());
+                const hasEmail = Boolean(String(socioEmail).trim());
+
+                const metodo = r.metodo_pagamento || r.pagamento || 'Contanti';
+                const causale = r.pacchetto_nome
+                    ? r.pacchetto_nome + (r.tess && parseFloat(r.tess) > 0 && !r.pacchetto_nome.includes('Tesseramento') ? ' + Tess.' : '')
+                    : (r.tipo || 'Quota associativa');
+
+                const numPadded = String(r.numero || 0).padStart(3, '0');
+                const annoFmt = typeof app.formatAnno === 'function' ? app.formatAnno(r.anno) : (r.anno || '');
+                const cardId = `rc-${r.id}`;
+
+                let statusPill = `<span class="m-status-pill st-emessa">EMESSA</span>`;
+                let cardCls = '';
+                if (isAnnullata) {
+                    statusPill = `<span class="m-status-pill st-annullata">STORNATA</span>`;
+                    cardCls = 'is-annullata';
+                } else if (isBozza) {
+                    statusPill = `<span class="m-status-pill st-bozza">BOZZA</span>`;
+                    cardCls = 'is-bozza';
+                }
+
+                let actionsHtml = '';
+                if (isAnnullata) {
+                    actionsHtml = `
+                        <div class="m-card-actions-2">
+                            <button type="button" class="m-btn-touch btn-soft" onclick="app.generatePDF('${esc(r.id)}')">
+                                ${SVG.pdf}<span>PDF</span>
+                            </button>
+                            <button type="button" class="m-btn-touch btn-soft" onclick="app.printReceipt('${esc(r.id)}')">
+                                🖨️ Stampa
+                            </button>
+                        </div>
+                    `;
+                } else if (isBozza) {
+                    actionsHtml = `
+                        <div class="m-card-actions-2">
+                            <button type="button" class="m-btn-touch btn-soft" onclick="app.openEditRicevutaModal('${esc(r.id)}')">
+                                MODIFICA
+                            </button>
+                            <button type="button" class="m-btn-touch btn-green" onclick="app.toggleRicevutaStato('${esc(r.id)}', event)">
+                                EMETTI
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    const pdfNeedsSave = !isCartacea && !isSalvata;
+                    actionsHtml = `
+                        <div class="m-card-actions-3">
+                            <button type="button" class="m-btn-touch btn-soft" onclick="app.generatePDF('${esc(r.id)}')">
+                                ${SVG.pdf}<span>PDF${pdfNeedsSave ? ' •' : ''}</span>
+                            </button>
+                            <button type="button" class="m-btn-touch btn-wa-pill ${!hasTel ? 'is-disabled' : ''}" onclick="app.sendReceiptWhatsApp('${esc(r.id)}')" aria-label="Invia ricevuta via WhatsApp">
+                                ${SVG.whatsapp}<span>WA</span>
+                            </button>
+                            <button type="button" class="m-btn-touch btn-danger-soft" onclick="app.annullaRicevuta('${esc(r.id)}')">
+                                STORNA
+                            </button>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <article class="m-card-v3 ${cardCls}" id="${cardId}">
+                        <div class="m-card-head" onclick="app._toggleRicevutaCard('${cardId}')">
+                            <div class="m-card-head-left">
+                                <div class="m-card-kicker">
+                                    <span>Ricevuta #${esc(numPadded)}/${esc(annoFmt)}</span>
+                                    <span>· ${fmtShortDate(r.data)}</span>
+                                </div>
+                                <div class="m-card-title">${esc(r.socio_nome || '—')}</div>
+                            </div>
+                            ${statusPill}
+                        </div>
+
+                        <div class="m-rec-meta-row">
+                            <div class="m-rec-causale">
+                                ${esc(causale)}${isRateale ? ` · Rata ${r.rata || 1}/${r.rate_totali || 4}` : ''} · ${esc(metodo)}
+                            </div>
+                            <div class="m-rec-amount ${isAnnullata ? 'is-annullata' : ''}">€ ${fmtEuro(r.importo)}</div>
+                        </div>
+
+                        ${actionsHtml}
+
+                        <div class="m-card-extra">
+                            <div class="m-extra-row"><span>Data</span><strong>${esc(app.formatDate ? app.formatDate(r.data) : r.data)}${r.ora ? ' ' + esc(r.ora) : ''}</strong></div>
+                            <div class="m-extra-row"><span>Metodo</span><strong>${esc(metodo)}</strong></div>
+                            <div class="m-extra-row"><span>Registro</span><strong>${isCartacea ? 'Cartaceo' : 'Digitale'}</strong></div>
+                            ${r.note ? `<div class="m-extra-row"><span>Note</span><strong style="font-style:italic;">${esc(r.note)}</strong></div>` : ''}
+                            <div class="m-extra-actions">
+                                <button type="button" class="m-extra-chip" onclick="app.printReceipt('${esc(r.id)}')">🖨️ Stampa A4</button>
+                                ${hasEmail && !isAnnullata ? `<button type="button" class="m-extra-chip" onclick="app.sendReceiptEmail('${esc(r.id)}')">📧 Email</button>` : ''}
+                                ${isBozza && !isAnnullata ? `<button type="button" class="m-extra-chip danger" onclick="app.annullaRicevuta('${esc(r.id)}')">🚫 Storna</button>` : ''}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        },
+
+        // ====================================================================
+        // FILTER BAR GENERICA (Prima Nota, Compensi, Rimborsi)
+        // ====================================================================
+        _enhanceFilterBar(cfg) {
+            const memberCard = document.querySelector('#main-content .member-card');
+            if (!memberCard) return;
+
+            document.body.classList.add('has-filter-bar');
+            memberCard.classList.add('m-toolbar-enhanced');
+
+            const origSearch = document.getElementById(cfg.searchId);
+            const origSelect = cfg.selectId ? document.getElementById(cfg.selectId) : null;
+
+            let chips = cfg.chips || [];
+            if (cfg.chipsFromSelect && origSelect) {
+                chips = Array.from(origSelect.options).slice(0, 8).map(opt => ({
+                    value: opt.value,
+                    label: (opt.text.replace(/^[^\w\s]+\s*/, '').trim() || opt.text).toUpperCase()
+                }));
+            }
+
+            let bar = memberCard.querySelector('.m-filter-bar');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.className = 'm-filter-bar';
+                bar.innerHTML = `
+                    <div class="m-filter-search-row">
+                        <div class="m-search-wrap">
+                            ${SVG.search}
+                            <input type="search" class="m-search-input" placeholder="${esc(cfg.placeholder)}" value="${esc(origSearch ? origSearch.value : '')}">
+                            <button type="button" class="m-search-clear ${origSearch && origSearch.value ? 'visible' : ''}" aria-label="Pulisci">✕</button>
+                        </div>
+                    </div>
+                    ${chips.length > 0 ? `
+                        <div class="m-chips-row">
+                            ${chips.map(c => `<button type="button" class="m-chip ${c.cls || ''}" data-val="${esc(c.value)}">${esc(c.label)}</button>`).join('')}
+                        </div>
+                    ` : ''}
+                `;
+                memberCard.insertBefore(bar, memberCard.firstChild);
+
+                const mSearch = bar.querySelector('.m-search-input');
+                const mClear = bar.querySelector('.m-search-clear');
+
+                mSearch.addEventListener('input', () => {
+                    mClear.classList.toggle('visible', mSearch.value.length > 0);
+                    if (origSearch) {
+                        origSearch.value = mSearch.value;
+                        origSearch.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                });
+
+                mClear.addEventListener('click', () => {
+                    mSearch.value = '';
+                    mClear.classList.remove('visible');
+                    if (origSearch) {
+                        origSearch.value = '';
+                        origSearch.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    mSearch.focus();
+                });
+
+                bar.querySelectorAll('.m-chip[data-val]').forEach(chip => {
                     chip.addEventListener('click', () => {
                         if (!origSelect) return;
                         origSelect.value = chip.dataset.val;
                         origSelect.dispatchEvent(new Event('change', { bubbles: true }));
                         this._syncChipsActive(bar, origSelect);
-                        this._updateFilterCountBadge(bar, cfg);
+                        this._updateFilterCountBadge(cfg);
                     });
                 });
-
-                mTrigger.addEventListener('click', () => this.openFilterSheet(cfg, bar));
             }
 
-            const barEl = memberCard.querySelector('.m-filter-bar');
-            if (barEl) {
-                if (origSelect) this._syncChipsActive(barEl, origSelect);
-                this._updateFilterCountBadge(barEl, cfg);
-            }
+            this._activeFilterCfg = cfg;
+            this._activeFilterBar = bar;
+            if (origSelect) this._syncChipsActive(bar, origSelect);
+            this._updateFilterCountBadge(cfg);
         },
 
         _syncChipsActive(bar, origSelect) {
             const cur = String(origSelect.value);
-            bar.querySelectorAll('.m-chip').forEach(ch => {
+            bar.querySelectorAll('.m-chip[data-val]').forEach(ch => {
                 ch.classList.toggle('active', String(ch.dataset.val) === cur);
             });
         },
 
-        _updateFilterCountBadge(bar, cfg) {
+        _updateFilterCountBadge(cfg) {
             let count = 0;
             (cfg.extraControls || []).forEach(ctrl => {
                 if (ctrl.type === 'select') {
@@ -870,8 +1492,8 @@
                     if (document.getElementById(ctrl.id)?.value) count++;
                 }
             });
-            const btn = bar.querySelector('.m-filter-trigger-btn');
-            const pill = bar.querySelector('.m-filter-count-pill');
+            const btn = document.getElementById('m-topbar-filtra-btn');
+            const pill = document.getElementById('m-topbar-filter-count');
             if (btn) btn.classList.toggle('has-active', count > 0);
             if (pill) {
                 pill.textContent = String(count);
@@ -923,31 +1545,34 @@
                 } else if (ctrl.type === 'checkbox') {
                     const checked = !!document.getElementById(ctrl.id)?.checked;
                     fragments.push(`
-                        <label style="display:flex; align-items:center; gap:10px; padding:12px; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:12px; margin-bottom:12px; cursor:pointer;">
-                            <input type="checkbox" class="m-proxy-check" data-target="${esc(ctrl.id)}" ${checked ? 'checked' : ''} style="width:20px; height:20px; accent-color:var(--primary);">
-                            <span style="font-size:0.88rem; font-weight:600;">${esc(ctrl.label)}</span>
+                        <label style="display:flex; align-items:center; gap:10px; padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; margin-bottom:12px; cursor:pointer; min-height:48px;">
+                            <input type="checkbox" class="m-proxy-check" data-target="${esc(ctrl.id)}" ${checked ? 'checked' : ''} style="width:20px; height:20px; accent-color:#2563EB;">
+                            <span style="font-size:0.9rem; font-weight:700; color:#0F172A;">${esc(ctrl.label)}</span>
                         </label>
                     `);
                 } else if (ctrl.type === 'button') {
                     fragments.push(`
-                        <button type="button" class="btn btn-outline m-proxy-action" data-idx="${idx}" style="width:100%; justify-content:center; margin-bottom:8px; min-height:44px;">${esc(ctrl.label)}</button>
+                        <button type="button" class="btn btn-outline m-proxy-action" data-idx="${idx}" style="width:100%; justify-content:center; margin-bottom:8px;">${esc(ctrl.label)}</button>
                     `);
                 }
             });
 
             body.innerHTML = fragments.join('') + `
-                <button type="button" class="btn btn-primary" id="m-filter-sheet-done" style="width:100%; justify-content:center; min-height:46px; margin-top:6px;">Applica e Chiudi</button>
+                <button type="button" class="btn btn-primary" id="m-filter-sheet-done" style="width:100%; justify-content:center; margin-top:6px;">Applica e Chiudi</button>
             `;
 
-            // Collega eventi proxy verso i controlli reali
             body.querySelectorAll('.m-proxy-select').forEach(sel => {
                 sel.addEventListener('change', () => {
                     const target = document.getElementById(sel.dataset.target);
                     if (target) {
+                        if (sel.dataset.target === 'socio-filter-status') {
+                            this._mobileSociChip = sel.value;
+                        }
                         target.value = sel.value;
                         target.dispatchEvent(new Event('change', { bubbles: true }));
-                        if (bar && cfg.selectId === sel.dataset.target) this._syncChipsActive(bar, target);
-                        if (bar) this._updateFilterCountBadge(bar, cfg);
+                        if (bar && cfg.selectId === 'socio-filter-status') this._syncSociChips(bar);
+                        else if (bar && cfg.selectId === sel.dataset.target) this._syncChipsActive(bar, target);
+                        this._updateFilterCountBadge(cfg);
                     }
                 });
             });
@@ -958,7 +1583,7 @@
                     if (target) {
                         target.value = inp.value;
                         target.dispatchEvent(new Event('change', { bubbles: true }));
-                        if (bar) this._updateFilterCountBadge(bar, cfg);
+                        this._updateFilterCountBadge(cfg);
                     }
                 });
             });
@@ -968,7 +1593,7 @@
                     const ctrl = cfg.extraControls[parseInt(btn.dataset.idx, 10)];
                     if (ctrl && typeof ctrl.clearFn === 'function') ctrl.clearFn();
                     body.querySelectorAll('.m-proxy-date').forEach(d => { d.value = ''; });
-                    if (bar) this._updateFilterCountBadge(bar, cfg);
+                    this._updateFilterCountBadge(cfg);
                 });
             });
 
@@ -978,7 +1603,7 @@
                     if (target) {
                         target.value = inp.value;
                         target.dispatchEvent(new Event('input', { bubbles: true }));
-                        if (bar) this._updateFilterCountBadge(bar, cfg);
+                        this._updateFilterCountBadge(cfg);
                     }
                 });
             });
@@ -1006,72 +1631,7 @@
         },
 
         // ====================================================================
-        // QUICK ACTIONS 1-TAP SU CARD SOCI & RICEVUTE
-        // ====================================================================
-        _enhanceSociCardsQuickActions() {
-            const cards = document.querySelectorAll('#soci-cards-container .socio-card');
-            cards.forEach(card => {
-                const header = card.querySelector('.sc-header');
-                if (!header || header.querySelector('.m-card-quick-btn')) return;
-                const idMatch = (card.id || '').match(/^sc-(\d+)$/);
-                if (!idMatch) return;
-                const socioId = Number(idMatch[1]);
-                const socio = (app.state?.soci || []).find(s => Number(s.id) === socioId);
-                if (!socio) return;
-
-                const chevron = header.querySelector('.sc-chevron');
-                const wrap = document.createElement('div');
-                wrap.style.cssText = 'display:inline-flex; gap:5px; align-items:center; flex-shrink:0;';
-                wrap.addEventListener('click', (e) => e.stopPropagation());
-
-                if (socio.tel) {
-                    const waBtn = document.createElement('button');
-                    waBtn.type = 'button';
-                    waBtn.className = 'm-card-quick-btn btn-wa';
-                    waBtn.title = 'Messaggio rapido';
-                    waBtn.textContent = '💬';
-                    waBtn.onclick = () => app.openContactSocioModal(socioId);
-                    wrap.appendChild(waBtn);
-                }
-                const payBtn = document.createElement('button');
-                payBtn.type = 'button';
-                payBtn.className = 'm-card-quick-btn btn-pay';
-                payBtn.title = 'Emetti ricevuta';
-                payBtn.textContent = '💳';
-                payBtn.onclick = () => app.openAddRicevutaModal(null, null, null, socioId);
-                wrap.appendChild(payBtn);
-
-                if (chevron) header.insertBefore(wrap, chevron);
-                else header.appendChild(wrap);
-            });
-        },
-
-        _enhanceRicevuteCardsQuickActions() {
-            const cards = document.querySelectorAll('#ricevute-cards-container .socio-card');
-            cards.forEach(card => {
-                const header = card.querySelector('.sc-header');
-                if (!header || header.querySelector('.m-card-quick-btn')) return;
-                const rId = (card.id || '').replace(/^rc-/, '');
-                if (!rId) return;
-
-                const chevron = header.querySelector('.sc-chevron');
-                const printBtn = document.createElement('button');
-                printBtn.type = 'button';
-                printBtn.className = 'm-card-quick-btn';
-                printBtn.title = 'Stampa ricevuta';
-                printBtn.textContent = '🖨️';
-                printBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    app.printReceipt(rId);
-                });
-
-                if (chevron) header.insertBefore(printBtn, chevron);
-                else header.appendChild(printBtn);
-            });
-        },
-
-        // ====================================================================
-        // FASE 3: MOBILE CARDS PER ISTRUTTORI, COMPENSI, RIMBORSI, MAGAZZINO
+        // MOBILE CARDS MODULI SECONDARI (Istruttori, Compensi, Rimborsi, Magazzino)
         // ====================================================================
         _convertKpiGridToScroll() {
             document.querySelectorAll('#main-content .glass-card > div[style*="grid-template-columns"]').forEach(grid => {
@@ -1090,23 +1650,17 @@
             if (!container) {
                 container = document.createElement('div');
                 container.id = 'mobile-istruttori-cards';
+                container.style.cssText = 'display:flex; flex-direction:column; gap:12px;';
                 tableWrap.parentNode.insertBefore(container, tableWrap.nextSibling);
             }
 
             const list = typeof app.getSortedIstruttori === 'function' ? app.getSortedIstruttori() : (app.state?.istruttori || []);
             if (list.length === 0) {
-                container.innerHTML = `<div class="sc-empty">Nessun istruttore registrato. Premi <strong>+ Istruttore</strong> per iniziare.</div>`;
+                container.innerHTML = `<div class="sc-empty">Nessun istruttore registrato. Premi <strong>+</strong> per iniziare.</div>`;
                 return;
             }
 
-            const ruoloMap = {
-                'volontario': { bg: 'rgba(16,185,129,0.16)', col: '#34d399', lbl: 'Volontario' },
-                'collaboratore': { bg: 'rgba(59,130,246,0.16)', col: '#60a5fa', lbl: 'Collaboratore' },
-                'dipendente': { bg: 'rgba(139,92,246,0.16)', col: '#a78bfa', lbl: 'Dipendente' }
-            };
-
             container.innerHTML = list.map(i => {
-                const rb = ruoloMap[i.ruolo] || { bg: 'rgba(148,163,184,0.16)', col: '#94a3b8', lbl: i.ruolo || 'Staff' };
                 const initial = ((i.nome || '?')[0]).toUpperCase();
                 const corsi = (app.state?.corsi || []).filter(c => c.istruttore_id == i.id);
                 const cardId = `m-ist-${i.id}`;
@@ -1119,8 +1673,7 @@
                                 <div class="sc-subtitle">${esc((i.discipline || []).join(', ') || 'Nessuna disciplina')}</div>
                             </div>
                             <div class="sc-badge-wrap">
-                                <span class="badge" style="background:${rb.bg}; color:${rb.col}; font-size:0.68rem; padding:2px 7px;">${esc(rb.lbl)}</span>
-                                <span style="font-size:0.75rem; font-weight:700; color:#34d399;">${i.compenso_mensile ? '€ ' + parseFloat(i.compenso_mensile).toFixed(0) + '/m' : (i.ore_settimanali ? i.ore_settimanali + 'h/s' : '')}</span>
+                                <span style="font-size:0.78rem; font-weight:800; color:#16A34A;">${i.compenso_mensile ? '€ ' + fmtEuroShort(i.compenso_mensile) + '/m' : (i.ore_settimanali ? i.ore_settimanali + 'h/s' : '')}</span>
                             </div>
                             <span class="sc-chevron">▼</span>
                         </div>
@@ -1152,6 +1705,7 @@
             if (!container) {
                 container = document.createElement('div');
                 container.id = 'mobile-compensi-cards';
+                container.style.cssText = 'display:flex; flex-direction:column; gap:12px;';
                 tableWrap.parentNode.insertBefore(container, tableWrap.nextSibling);
             }
 
@@ -1169,39 +1723,32 @@
                 const numFmt = `C${String(r.numero).padStart(3, '0')}/${app.formatAnno(sYear)}`;
                 const isAnn = !!r.annullata;
                 const isBozza = r.stato === 'bozza';
-                const cardCls = isAnn ? 'sc-expired' : (isBozza ? 'sc-warning' : '');
-                const statoBadge = isAnn
-                    ? `<span class="rc-stato-badge annullata">🚫 Annullata</span>`
-                    : (isBozza ? `<span class="rc-stato-badge bozza">🔴 Bozza</span>` : `<span class="rc-stato-badge emessa">🟢 Emessa</span>`);
                 const cardId = `m-comp-${r.id}`;
+                const statusPill = isAnn
+                    ? `<span class="m-status-pill st-annullata">ANNULLATA</span>`
+                    : (isBozza ? `<span class="m-status-pill st-bozza">BOZZA</span>` : `<span class="m-status-pill st-emessa">EMESSA</span>`);
 
                 return `
-                    <div class="socio-card m-entity-card ${cardCls}" id="${cardId}">
-                        <div class="sc-header" onclick="document.getElementById('${cardId}').classList.toggle('sc-open')">
-                            <div class="sc-avatar" style="border-radius:10px; font-size:0.8rem;">📑</div>
-                            <div class="sc-main-info">
-                                <div class="sc-name">${esc(nome)}</div>
-                                <div class="sc-subtitle">${esc(r.prestazione || 'Attività sportiva')} · ${app.formatDate(r.data)}</div>
+                    <article class="m-card-v3 ${isAnn ? 'is-annullata' : (isBozza ? 'is-bozza' : '')}" id="${cardId}">
+                        <div class="m-card-head" onclick="document.getElementById('${cardId}').classList.toggle('sc-open')">
+                            <div class="m-card-head-left">
+                                <div class="m-card-kicker"><span>${esc(numFmt)}</span><span>· ${fmtShortDate(r.data)}</span></div>
+                                <div class="m-card-title">${esc(nome)}</div>
                             </div>
-                            <div class="rc-header-right">
-                                <span class="rc-amount ${isAnn ? 'annullata' : ''}">€ ${parseFloat(r.importo || 0).toFixed(2)}</span>
-                                <span class="rc-num-pill">${esc(numFmt)}</span>
-                            </div>
-                            <span class="sc-chevron">▼</span>
+                            ${statusPill}
                         </div>
-                        <div class="sc-details">
-                            <div class="sc-detail-row"><span class="sc-detail-icon">💳</span><span class="sc-detail-label">Metodo</span><span class="sc-detail-value">${esc(r.pagamento || 'Bonifico')}</span></div>
-                            <div class="sc-detail-row"><span class="sc-detail-icon">📄</span><span class="sc-detail-label">Stato</span><span class="sc-detail-value">${statoBadge}</span></div>
-                            ${r.periodo ? `<div class="sc-detail-row"><span class="sc-detail-icon">🗓️</span><span class="sc-detail-label">Periodo</span><span class="sc-detail-value">${esc(r.periodo)}</span></div>` : ''}
-                            <div class="sc-detail-divider"></div>
-                            <div class="sc-actions">
-                                <button type="button" class="sc-action-btn primary" onclick="app.printCompensoReceipt('${esc(r.id)}')">🖨️ Stampa</button>
-                                ${isBozza && !isAnn ? `<button type="button" class="sc-action-btn success" onclick="app.toggleCompensoStato('${esc(r.id)}', event)">✅ Emetti</button>` : ''}
-                                ${(isBozza || app.state?.debugMode) && !isAnn ? `<button type="button" class="sc-action-btn warning" onclick="app.openEditCompensoModal('${esc(r.id)}')">✏️ Modifica</button>` : ''}
-                                ${!isAnn ? `<button type="button" class="sc-action-btn danger" onclick="app.annullaCompensoReceipt('${esc(r.id)}')">🚫 Annulla</button>` : ''}
-                            </div>
+                        <div class="m-rec-meta-row">
+                            <div class="m-rec-causale">${esc(r.prestazione || 'Attività sportiva')} · ${esc(r.pagamento || 'Bonifico')}</div>
+                            <div class="m-rec-amount ${isAnn ? 'is-annullata' : ''}">€ ${fmtEuro(r.importo)}</div>
                         </div>
-                    </div>
+                        <div class="m-card-actions-2">
+                            <button type="button" class="m-btn-touch btn-soft" onclick="app.printCompensoReceipt('${esc(r.id)}')">🖨️ STAMPA</button>
+                            ${isBozza && !isAnn
+                                ? `<button type="button" class="m-btn-touch btn-green" onclick="app.toggleCompensoStato('${esc(r.id)}', event)">EMETTI</button>`
+                                : (!isAnn ? `<button type="button" class="m-btn-touch btn-danger-soft" onclick="app.annullaCompensoReceipt('${esc(r.id)}')">STORNA</button>` : '<span></span>')
+                            }
+                        </div>
+                    </article>
                 `;
             }).join('');
         },
@@ -1217,6 +1764,7 @@
             if (!container) {
                 container = document.createElement('div');
                 container.id = 'mobile-rimborsi-cards';
+                container.style.cssText = 'display:flex; flex-direction:column; gap:12px;';
                 tableWrap.parentNode.insertBefore(container, tableWrap.nextSibling);
             }
 
@@ -1232,45 +1780,39 @@
                 const isPag = !!r.pagato && !isAnn;
                 const isBozza = r.stato === 'bozza';
                 const voci = (r.voci && r.voci.length > 0) ? r.voci : [{ tipo: 'Altro', desc: r.descrizione || 'Spesa sostenuta', importo: r.importo || 0 }];
-                const cardCls = isAnn ? 'sc-expired' : (!isPag ? 'sc-warning' : '');
                 const cardId = `m-rimb-${r.id}`;
-                const payBadge = isAnn
-                    ? `<span class="rc-stato-badge annullata">STORMATO</span>`
-                    : (isPag ? `<span class="rc-stato-badge emessa">PAGATO</span>` : `<span class="rc-origin-badge cartacea">DA PAGARE</span>`);
+                const statusPill = isAnn
+                    ? `<span class="m-status-pill st-annullata">STORNATO</span>`
+                    : (isPag ? `<span class="m-status-pill st-emessa">PAGATO</span>` : `<span class="m-status-pill st-bozza">DA PAGARE</span>`);
 
                 return `
-                    <div class="socio-card m-entity-card ${cardCls}" id="${cardId}">
-                        <div class="sc-header" onclick="document.getElementById('${cardId}').classList.toggle('sc-open')">
-                            <div class="sc-avatar" style="border-radius:10px; font-size:0.85rem;">💸</div>
-                            <div class="sc-main-info">
-                                <div class="sc-name">${esc(r.richiedente || '—')}</div>
-                                <div class="sc-subtitle">${app.formatDate(r.data)} · ${voci.length} ${voci.length === 1 ? 'voce' : 'voci'}</div>
+                    <article class="m-card-v3 ${isAnn ? 'is-annullata' : (!isPag ? 'is-bozza' : '')}" id="${cardId}">
+                        <div class="m-card-head" onclick="document.getElementById('${cardId}').classList.toggle('sc-open')">
+                            <div class="m-card-head-left">
+                                <div class="m-card-kicker"><span>${fmtShortDate(r.data)}</span><span>· ${voci.length} ${voci.length === 1 ? 'voce' : 'voci'}</span></div>
+                                <div class="m-card-title">${esc(r.richiedente || '—')}</div>
                             </div>
-                            <div class="rc-header-right">
-                                <span class="rc-amount ${isAnn ? 'annullata' : ''}">€ ${Number(r.importo || 0).toFixed(2)}</span>
-                                ${payBadge}
-                            </div>
-                            <span class="sc-chevron">▼</span>
+                            ${statusPill}
                         </div>
-                        <div class="sc-details">
-                            ${voci.map(v => `
-                                <div class="sc-detail-row">
-                                    <span class="sc-detail-icon">•</span>
-                                    <span class="sc-detail-label">${esc(app.getRimborsoCategoriaLabel ? app.getRimborsoCategoriaLabel(v.tipo) : v.tipo)}</span>
-                                    <span class="sc-detail-value">${esc(v.desc || '')} — <strong>€ ${Number(v.importo || 0).toFixed(2)}</strong></span>
-                                </div>
-                            `).join('')}
-                            ${r.note ? `<div class="sc-detail-row"><span class="sc-detail-icon">📝</span><span class="sc-detail-label">Note</span><span class="sc-detail-value">${esc(r.note)}</span></div>` : ''}
-                            <div class="sc-detail-divider"></div>
-                            <div class="sc-actions">
-                                ${!isAnn && !isPag ? `<button type="button" class="sc-action-btn success" onclick="app.segnaRimborsoPagato('${esc(r.id)}')">✅ Paga</button>` : ''}
-                                ${isBozza && !isAnn ? `<button type="button" class="sc-action-btn warning" onclick="app.toggleRimborsoStato('${esc(r.id)}', event)">🟢 Emetti</button>` : ''}
-                                <button type="button" class="sc-action-btn primary" onclick="app.stampaModuloRimborso('${esc(r.id)}', true)">🖨️ Modulo</button>
-                                ${(isBozza || app.state?.debugMode) && !isAnn ? `<button type="button" class="sc-action-btn" onclick="app.openEditRimborsoModal('${esc(r.id)}')">✏️</button>` : ''}
-                                ${!isAnn ? `<button type="button" class="sc-action-btn danger" onclick="app.annullaRimborso('${esc(r.id)}')">🚫</button>` : ''}
+                        <div class="m-rec-meta-row">
+                            <div class="m-rec-causale">${esc(voci[0]?.desc || voci[0]?.tipo || 'Rimborso spese')}</div>
+                            <div class="m-rec-amount ${isAnn ? 'is-annullata' : ''}">€ ${fmtEuro(r.importo)}</div>
+                        </div>
+                        <div class="m-card-actions-2">
+                            <button type="button" class="m-btn-touch btn-soft" onclick="app.stampaModuloRimborso('${esc(r.id)}', true)">🖨️ MODULO</button>
+                            ${!isAnn && !isPag
+                                ? `<button type="button" class="m-btn-touch btn-green" onclick="app.segnaRimborsoPagato('${esc(r.id)}')">SEGNA PAGATO</button>`
+                                : (!isAnn ? `<button type="button" class="m-btn-touch btn-danger-soft" onclick="app.annullaRimborso('${esc(r.id)}')">STORNA</button>` : '<span></span>')
+                            }
+                        </div>
+                        <div class="m-card-extra">
+                            ${voci.map(v => `<div class="m-extra-row"><span>${esc(v.tipo || 'Voce')}</span><strong>${esc(v.desc || '')} (€ ${fmtEuro(v.importo)})</strong></div>`).join('')}
+                            <div class="m-extra-actions">
+                                ${isBozza && !isAnn ? `<button type="button" class="m-extra-chip" onclick="app.toggleRimborsoStato('${esc(r.id)}', event)">🟢 Emetti</button>` : ''}
+                                ${(isBozza || app.state?.debugMode) && !isAnn ? `<button type="button" class="m-extra-chip" onclick="app.openEditRimborsoModal('${esc(r.id)}')">✏️ Modifica</button>` : ''}
                             </div>
                         </div>
-                    </div>
+                    </article>
                 `;
             }).join('');
         },
@@ -1286,7 +1828,7 @@
             if (!container) {
                 container = document.createElement('div');
                 container.id = 'mobile-magazzino-cards';
-                container.style.padding = '8px';
+                container.style.cssText = 'display:flex; flex-direction:column; gap:10px; padding:6px;';
                 glassCard.appendChild(container);
             }
 
@@ -1299,11 +1841,11 @@
             container.innerHTML = items.map(m => {
                 const isLow = m.quantita <= m.scorta_minima;
                 return `
-                    <div class="socio-card m-entity-card ${isLow ? 'sc-expired' : ''}" style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                    <div class="m-card-v3 ${isLow ? 'is-expired' : ''}" style="flex-direction:row; align-items:center; justify-content:space-between; gap:10px; padding:14px;">
                         <div style="min-width:0; flex:1;">
-                            <div style="font-weight:700; font-size:0.95rem; color:${isLow ? '#fca5a5' : '#f8fafc'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(m.nome)}</div>
-                            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
-                                Scorta min: ${m.scorta_minima} ${isLow ? '· <strong style="color:#f87171;">In esaurimento</strong>' : ''}
+                            <div style="font-weight:800; font-size:0.98rem; color:${isLow ? '#DC2626' : '#0F172A'};">${esc(m.nome)}</div>
+                            <div style="font-size:0.78rem; color:#64748B; margin-top:2px;">
+                                Scorta min: ${m.scorta_minima} ${isLow ? '· <strong style="color:#DC2626;">In esaurimento</strong>' : ''}
                             </div>
                         </div>
                         <div class="m-qty-stepper">
@@ -1311,14 +1853,13 @@
                             <span class="m-qty-val">${m.quantita}</span>
                             <button type="button" class="m-qty-btn" onclick="app.updateMagazzinoQty(${m.id}, 1)" aria-label="Aumenta">+</button>
                         </div>
-                        <button type="button" class="m-card-quick-btn" style="border-color:rgba(239,68,68,0.3); color:#f87171;" onclick="app.deleteMagazzinoItem(${m.id})" aria-label="Elimina">🗑️</button>
                     </div>
                 `;
             }).join('');
         },
 
         // ====================================================================
-        // QUICK ACTION SHEET & MOBILE POST-IT SHEET
+        // QUICK ACTION SHEET & POST-IT SHEET
         // ====================================================================
         openQuickActionSheet() {
             const title = document.getElementById('m-quick-sheet-title');
@@ -1328,13 +1869,13 @@
 
             body.innerHTML = `
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
-                    <button type="button" class="btn btn-primary" style="min-height:52px; justify-content:center;" onclick="MobileUX.closeSheets(); app.openAddSocioModal();">👤 + Nuovo Socio</button>
-                    <button type="button" class="btn btn-primary" style="min-height:52px; justify-content:center; background:linear-gradient(135deg,#10b981,#059669);" onclick="MobileUX.closeSheets(); app.openAddRicevutaModal();">🧾 + Ricevuta</button>
-                    <button type="button" class="btn btn-outline" style="min-height:48px; justify-content:center;" onclick="MobileUX.closeSheets(); app.showPrimaNotaForm();">💶 + Movimento</button>
-                    <button type="button" class="btn btn-outline" style="min-height:48px; justify-content:center;" onclick="MobileUX.closeSheets(); app.openRimborsoModal();">💸 + Rimborso</button>
+                    <button type="button" class="m-btn-touch btn-blue" style="min-height:52px;" onclick="MobileUX.closeSheets(); app.openAddRicevutaModal();">+ RICEVUTA</button>
+                    <button type="button" class="m-btn-touch btn-green" style="min-height:52px;" onclick="MobileUX.closeSheets(); app.openAddSocioModal();">+ NUOVO SOCIO</button>
+                    <button type="button" class="m-btn-touch btn-soft" style="min-height:48px;" onclick="MobileUX.closeSheets(); app.showPrimaNotaForm();">+ MOVIMENTO</button>
+                    <button type="button" class="m-btn-touch btn-soft" style="min-height:48px;" onclick="MobileUX.closeSheets(); app.openRimborsoModal();">+ RIMBORSO</button>
                 </div>
-                <button type="button" class="btn btn-outline" style="width:100%; min-height:46px; justify-content:center; margin-bottom:8px;" onclick="MobileUX.closeSheets(); MobileUX.openPostitSheet();">📌 Gestisci Note Post-it</button>
-                <button type="button" class="btn btn-outline" style="width:100%; min-height:46px; justify-content:center;" onclick="MobileUX.closeSheets(); app.cloudSync.syncNow();">☁️ Sincronizza Google Drive</button>
+                <button type="button" class="btn btn-outline" style="width:100%; justify-content:center; margin-bottom:8px;" onclick="MobileUX.closeSheets(); MobileUX.openPostitSheet();">📌 Gestisci Note Post-it</button>
+                <button type="button" class="btn btn-outline" style="width:100%; justify-content:center;" onclick="MobileUX.closeSheets(); app.cloudSync.syncNow();">☁️ Sincronizza Google Drive</button>
             `;
             this._openSheet('quick');
         },
@@ -1354,15 +1895,15 @@
             const list = (app.state?.postit || []).filter(p => !p.nascosto);
 
             body.innerHTML = `
-                <button type="button" class="btn btn-primary" style="width:100%; min-height:44px; justify-content:center; margin-bottom:12px;" onclick="app.nuovoPostit(); MobileUX._renderPostitSheetBody();">
-                    ➕ Nuovo Post-it
+                <button type="button" class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:12px;" onclick="app.nuovoPostit(); MobileUX._renderPostitSheetBody();">
+                    + Nuovo Post-it
                 </button>
-                ${list.length === 0 ? `<div class="sc-empty" style="padding:1.5rem 0;">Nessuna nota attiva.</div>` : list.map(p => `
-                    <div style="background:rgba(254,240,138,0.1); border:1px solid rgba(250,204,21,0.35); border-radius:14px; padding:10px 12px; margin-bottom:10px;">
-                        <textarea class="form-control" rows="2" placeholder="Scrivi nota..." style="background:rgba(15,23,42,0.6); margin-bottom:8px; ${p.fatto ? 'text-decoration:line-through; opacity:0.6;' : ''}" oninput="app.updatePostitText('${esc(p.id)}', this.value)">${esc(p.testo || '')}</textarea>
+                ${list.length === 0 ? `<div class="sc-empty">Nessuna nota attiva.</div>` : list.map(p => `
+                    <div style="background:#FEFCE8; border:1px solid #FDE047; border-radius:14px; padding:12px; margin-bottom:10px;">
+                        <textarea class="form-control" rows="2" placeholder="Scrivi nota..." style="background:#FFFFFF !important; color:#0F172A !important; margin-bottom:8px; ${p.fatto ? 'text-decoration:line-through; opacity:0.6;' : ''}" oninput="app.updatePostitText('${esc(p.id)}', this.value)">${esc(p.testo || '')}</textarea>
                         <div style="display:flex; justify-content:flex-end; gap:8px;">
-                            <button type="button" class="sc-action-btn ${p.fatto ? '' : 'success'}" onclick="app.togglePostitFatto('${esc(p.id)}'); MobileUX._renderPostitSheetBody();">${p.fatto ? '↩️ Da fare' : '☑️ Fatto'}</button>
-                            <button type="button" class="sc-action-btn danger" onclick="app.deletePostit('${esc(p.id)}'); MobileUX._renderPostitSheetBody();">🗑️ Elimina</button>
+                            <button type="button" class="m-extra-chip" onclick="app.togglePostitFatto('${esc(p.id)}'); MobileUX._renderPostitSheetBody();">${p.fatto ? '↩️ Da fare' : '☑️ Fatto'}</button>
+                            <button type="button" class="m-extra-chip danger" onclick="app.deletePostit('${esc(p.id)}'); MobileUX._renderPostitSheetBody();">🗑️ Elimina</button>
                         </div>
                     </div>
                 `).join('')}
@@ -1404,7 +1945,7 @@
                 <div class="mnd-section-label">Interfaccia Mobile</div>
                 <div class="mnd-action-row">
                     <button type="button" class="mnd-action-btn" id="mnd-toggle-v2-btn" onclick="mobileBottomNav.closeMenu(); MobileUX.toggleEnabled();">
-                        ✨ Stile v2 Attivo (Passa a Classico)
+                        ↩️ Torna a Mobile Classico
                     </button>
                 </div>
             `;
@@ -1417,7 +1958,7 @@
             if (!btn) return;
             btn.textContent = this.isEnabled()
                 ? '↩️ Torna a Interfaccia Mobile Classica'
-                : '✨ Attiva Interfaccia Mobile v2';
+                : '✨ Attiva Interfaccia Touch-First';
         },
 
         _injectSettingsRollbackCard() {
@@ -1426,15 +1967,15 @@
             const card = document.createElement('div');
             card.id = 'm-settings-v2-card';
             card.className = 'glass-card';
-            card.style.cssText = 'border-left: 4px solid #8b5cf6; grid-column: 1 / -1;';
+            card.style.cssText = 'border-left: 4px solid #2563EB; grid-column: 1 / -1;';
             card.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                     <div>
-                        <h3 style="margin:0 0 4px 0;">📱 Esperienza Mobile (v2 Moderna vs Classica)</h3>
-                        <p style="margin:0; font-size:0.83rem; color:var(--text-muted);">Puoi attivare o disattivare in qualsiasi momento il nuovo layout mobile con Bottom Sheet, FAB rapido e Card unificate (rollback immediato).</p>
+                        <h3 style="margin:0 0 4px 0;">📱 Interfaccia Mobile Touch-First</h3>
+                        <p style="margin:0; font-size:0.84rem; color:#64748B;">Puoi attivare o disattivare in qualsiasi momento il layout mobile a card touch-first con barra inferiore e filtri a pillola.</p>
                     </div>
                     <button type="button" class="btn ${this.isEnabled() ? 'btn-outline' : 'btn-primary'}" onclick="MobileUX.toggleEnabled()">
-                        ${this.isEnabled() ? '↩️ Ripristina Mobile Classico' : '✨ Attiva Mobile v2'}
+                        ${this.isEnabled() ? '↩️ Ripristina Mobile Classico' : '✨ Attiva Touch-First'}
                     </button>
                 </div>
             `;
@@ -1442,7 +1983,7 @@
         },
 
         // ====================================================================
-        // INPUT ERGONOMICS, SCROLL FAB & POPSTATE BACK BUTTON
+        // INPUT ERGONOMICS, SCROLL FAB & BACK BUTTON
         // ====================================================================
         _enhanceInputs(root) {
             if (!root) return;
@@ -1471,7 +2012,7 @@
                 const fab = document.getElementById('mobile-fab');
                 if (!fab || !document.body.classList.contains('has-mobile-fab')) return;
                 const cur = tgt.scrollTop;
-                if (cur > this._lastScrollY + 24 && cur > 80) {
+                if (cur > this._lastScrollY + 28 && cur > 100) {
                     fab.classList.add('fab-hidden');
                 } else if (cur < this._lastScrollY - 12 || cur <= 40) {
                     this._syncFabVisibility();
